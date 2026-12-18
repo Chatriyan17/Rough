@@ -44,6 +44,8 @@ TONES = {
     "deepblue": (20, 82, 156),
     "orange": (228, 112, 22),
     "rust": (150, 48, 18),
+    "dustypink": (208, 98, 146),
+    "charcoal": (30, 28, 32),
 }
 REMAP = {}            # e.g. {"gray": "steel", "blue": "royal", "pink": "navy"} (set per config)
 INK_NOW = [None]
