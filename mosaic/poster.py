@@ -35,9 +35,12 @@ TONES = {
     "navy": (22, 56, 120),
     "royal": (44, 98, 178),
     "steel": (112, 132, 158),
+    "mustard": (204, 166, 40),
+    "red": (194, 40, 36),
 }
 REMAP = {}            # e.g. {"gray": "steel", "blue": "royal", "pink": "navy"} (set per config)
 INK_NOW = [None]
+LIGHT_MIX = [0.80]    # how far highlights fade towards white (lower = bolder colour)
 INK = (22, 16, 26)          # deepest shadow
 PAPER = (255, 255, 255)
 
@@ -55,7 +58,7 @@ def tone_image(img, tone, contrast=1.15):
         out = lo + (hi - lo) * a[..., None]
     else:
         c = np.array(TONES[tone], np.float32)
-        light = c + (np.array(PAPER, np.float32) - c) * 0.80
+        light = c + (np.array(PAPER, np.float32) - c) * LIGHT_MIX[0]
         lo = np.array(ink, np.float32)
         mid = 0.55
         t1 = np.clip(a / mid, 0, 1)[..., None]
@@ -267,8 +270,11 @@ def render(cfg, debug=False):
     W, H = cfg.get("size", [2400, 3600])
     rng = random.Random(cfg.get("seed", 7))
     U = W / 1000.0                                    # layout unit
+    pal = cfg.get("palettes", {}).get(cfg.get("palette", ""), {})
+    cfg = {**cfg, **pal}
     REMAP.clear(); REMAP.update(cfg.get("tone_remap", {}))
     INK_NOW[0] = tuple(cfg["ink"]) if cfg.get("ink") else None
+    LIGHT_MIX[0] = cfg.get("highlight", 0.80)
     bg = tuple(cfg.get("background", PAPER))
     poster = Image.new("RGB", (W, H), bg)
     draw = ImageDraw.Draw(poster)

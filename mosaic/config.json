@@ -353,19 +353,55 @@
     "pink": 0.1
   },
   "tone_mode": "classic",
-  "tone_remap": {
-    "gray": "steel",
-    "blue": "royal",
-    "pink": "navy"
+  "palettes": {
+    "pink": {
+      "tone_remap": {},
+      "ink": [
+        22,
+        16,
+        26
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ]
+    },
+    "blue": {
+      "tone_remap": {
+        "gray": "steel",
+        "blue": "royal",
+        "pink": "navy"
+      },
+      "ink": [
+        10,
+        20,
+        42
+      ],
+      "background": [
+        238,
+        241,
+        245
+      ]
+    },
+    "jurassic": {
+      "tone_remap": {
+        "gray": "gray",
+        "blue": "mustard",
+        "pink": "red"
+      },
+      "ink": [
+        18,
+        18,
+        18
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "highlight": 0.35
+    }
   },
-  "ink": [
-    10,
-    20,
-    42
-  ],
-  "background": [
-    238,
-    241,
-    245
-  ]
+  "palette": "jurassic"
 }
