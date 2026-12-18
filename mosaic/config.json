@@ -168,26 +168,27 @@
   "frames": [
     {
       "label": "GROUP",
-      "photo": null,
+      "photo": "photos/group.jpg",
       "box": [
         0.06,
         0.8,
         0.37,
         0.885
       ],
-      "tone": "gray"
+      "tone": "gray",
+      "crop": [
+        0.04,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "focus": [
+        0.5,
+        0.38
+      ]
     }
   ],
-  "stickers": [
-    {
-      "text": "BOOM",
-      "x": 0.04,
-      "y": 0.672,
-      "px": 7,
-      "rotate": 14,
-      "bg": "pink"
-    }
-  ],
+  "stickers": [],
   "top_icon": true,
   "top_icon_text": "1-UP",
   "title": {

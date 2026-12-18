@@ -364,6 +364,9 @@ def render(cfg, debug=False):
         x0, y0, x1, y1 = p["box"]
         w, h = int((x1 - x0) * W), int((y1 - y0) * H)
         src = load(p["photo"]) if p.get("photo") else placeholder(p.get("label", "FRAME"), 900, 500)
+        if p.get("crop"):
+            cx0, cy0, cx1, cy1 = p["crop"]
+            src = src.crop((int(cx0 * src.width), int(cy0 * src.height), int(cx1 * src.width), int(cy1 * src.height)))
         tile = tone_image(cover(src, w, h, tuple(p.get("focus", [0.5, 0.5]))), p.get("tone", "gray"))
         poster.paste(tile, (int(x0 * W), int(y0 * H)))
 
