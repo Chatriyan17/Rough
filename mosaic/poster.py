@@ -311,6 +311,32 @@ def render(cfg, debug=False):
         if "box" not in ins:          # boxed photos are placed freely (see below)
             slot["insert"] = ins
 
+    # tiles hidden under boxed photos / frames
+    covers = [ins["box"] for ins in inserts if "box" in ins] + [f["box"] for f in cfg.get("frames", [])]
+    for t in kept:
+        x, y, w, h = t["rect"]
+        for b in covers:
+            X0, Y0, X1, Y1 = b[0] * W - bx0, b[1] * H - by0, b[2] * W - bx0, b[3] * H - by0
+            ox = max(0, min(x + w, X1) - max(x, X0))
+            oy = max(0, min(y + h, Y1) - max(y, Y0))
+            if ox * oy > 0.3 * w * h:
+                t["covered"] = True
+
+    # auto-fill: spread a pool of photos over the remaining small tiles (largest first)
+    pool = fill_pool(cfg.get("fill_photos"))
+    if pool:
+        free = [t for t in kept if not t["face"] and "insert" not in t and not t.get("covered")
+                and min(t["rect"][2], t["rect"][3]) > cfg.get("fill_min_side", 30) * U]
+        free.sort(key=lambda t: -(t["rect"][2] * t["rect"][3]))
+        if cfg.get("fill_repeat", False):
+            pool = (pool * (len(free) // len(pool) + 1))[:len(free)]
+        tone_cycle = cfg.get("fill_tones")
+        for k, (slot, ph) in enumerate(zip(free, pool)):
+            tone = tone_cycle[k % len(tone_cycle)] if tone_cycle else slot["tone"]
+            slot["insert"] = {"photo": ph["photo"], "focus": ph.get("focus", [0.5, 0.35]),
+                              "tone": ph.get("tone", tone), "label": f"F{k + 1}"}
+        print(f"auto-fill: {len(free)} free tiles, {min(len(free), len(pool))} filled")
+
     for i, t in enumerate(kept):
         x, y, w, h = t["rect"]
         iw, ih = w - gutter, h - gutter
@@ -462,6 +488,18 @@ def wrap_text(draw, text, xy, width, font, fill, lh=1.2):
             line = trial
     if line:
         draw.text((x, y), line, font=font, fill=fill)
+
+
+def fill_pool(spec):
+    """fill_photos: a folder path, or a list of paths / {"photo", "focus", "tone"} dicts."""
+    if not spec:
+        return []
+    if isinstance(spec, str):
+        d = spec if os.path.isabs(spec) else os.path.join(HERE, spec)
+        names = sorted(f for f in os.listdir(d)
+                       if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp")) and ".cutout." not in f)
+        return [{"photo": os.path.join(d, f)} for f in names]
+    return [x if isinstance(x, dict) else {"photo": x} for x in spec]
 
 
 def placeholder(label, w, h):

@@ -197,5 +197,7 @@
   },
   "credits": "",
   "badge": false,
-  "grain": 6
+  "grain": 6,
+  "fill_photos": "photos/fill",
+  "fill_repeat": false
 }
