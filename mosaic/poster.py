@@ -391,17 +391,20 @@ def render(cfg, debug=False):
         pixel_text(draw, (ix + 13 * px, iy + px // 2), label, px, pink, stripes=False)
 
     # ---- title block ----------------------------------------------------------------
-    t = cfg.get("title", {})
+    t = cfg.get("title") or {}
+    show_title = t.get("show", True) and bool(cfg.get("title"))
     line1, mid, line2 = t.get("line1", "YOUR TITLE"), t.get("middle", "vs."), t.get("line2", "GOES HERE")
     px = int(t.get("px", 9) * U)
     tx = int(t.get("x", 0.06) * W)
     ty = int(t.get("y", 0.905) * H)
-    pixel_text(draw, (tx, ty), line1, px, pink)
-    ty2 = ty + 9 * px
-    mid_font = ImageFont.truetype(font_path(bold=True, italic=True), int(px * 4.5))
-    draw.text((tx + int(px * 1.5), ty2 + px), mid, fill=pink, font=mid_font)
-    pixel_text(draw, (tx + int(px * 9), ty2), line2, px, pink)
-    title_right = tx + max(pixel_width(line1, px), int(px * 9) + pixel_width(line2, px))
+    title_right = tx
+    if show_title:
+        pixel_text(draw, (tx, ty), line1, px, pink)
+        ty2 = ty + 9 * px
+        mid_font = ImageFont.truetype(font_path(bold=True, italic=True), int(px * 4.5))
+        draw.text((tx + int(px * 1.5), ty2 + px), mid, fill=pink, font=mid_font)
+        pixel_text(draw, (tx + int(px * 9), ty2), line2, px, pink)
+        title_right = tx + max(pixel_width(line1, px), int(px * 9) + pixel_width(line2, px))
 
     # credits block
     credits = cfg.get("credits", "")

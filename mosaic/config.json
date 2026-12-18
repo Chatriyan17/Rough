@@ -182,9 +182,10 @@
     "line2": "THE WORLD",
     "px": 6.5,
     "x": 0.06,
-    "y": 0.902
+    "y": 0.902,
+    "show": false
   },
-  "credits": "a mosaic poster presented by your studio \u00b7 starring your cast \u00b7 photography by your team \u00b7 designed by you \u00b7 edit this credit block in config.json",
-  "badge": true,
+  "credits": "",
+  "badge": false,
   "grain": 6
 }
