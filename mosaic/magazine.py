@@ -113,17 +113,20 @@ def render(mc):
     cc = {"background": navy_bot, "mosaic_config": mc.get("mosaic_config", "config.json"),
           "mosaic_overrides": mc.get("mosaic_overrides", {})}
     mos, mmask = mosaic_image(cc)
-    top, bottom = gy("mosaic_top", 375), H - gy("bottom_band", 175)
+    top = gy("mosaic_top", 375)
+    bottom = H if mc.get("bleed_bottom") else H - gy("bottom_band", 175)
     s_ = min((bottom - top) / mos.height, gy("mosaic_max_width", 900) / mos.width)
+    s_ *= mc.get("zoom", 1.0)                         # zoom in: extra height runs off the bottom edge
     mos = mos.resize((int(mos.width * s_), int(mos.height * s_)), Image.LANCZOS)
     mmask = mmask.resize(mos.size, Image.LANCZOS)
     mm = np.asarray(mmask) > 128
     sh = int(np.argmax(mm.sum(axis=1) > 0.62 * mos.width))
-    cols = np.where(mm[: max(1, int(sh * 0.8))].any(axis=0))[0]
+    cols = np.where(mm[: max(1, int(sh * 0.6))].any(axis=0))[0]      # head only, not neck or shoulders
     head_c = (cols.min() + cols.max()) / 2
     mx = int(W / 2 - head_c)
-    mx = max(m // 2, min(mx, W - m // 2 - mos.width))
-    my = bottom - mos.height
+    if mos.width <= W - m:
+        mx = max(m // 2, min(mx, W - m // 2 - mos.width))
+    my = top if mc.get("bleed_bottom") else bottom - mos.height
     glow = Image.new("L", (W, H), 0)
     glow.paste(mmask, (mx, my))
     glow = glow.filter(ImageFilter.GaussianBlur(28 * U)).point(lambda v: int(v * 0.35))
@@ -160,16 +163,18 @@ def render(mc):
     d.line([(rz[2] - int(90 * U), y - int(20 * U)), (rz[2], y - int(20 * U))], fill=red, width=max(3, int(3 * U)))
     fR = fit(T["right_title"], rz, 46 * U, fi)
     y = text_block(d, rz[2], y, T["right_title"], fR, white, "right", 1.04)
-    y += int(18 * U)
-    fb = fit(T["right_blurb"], rz, 16 * U, lambda z: font("Poppins-Light.ttf", z))
-    text_block(d, rz[2], y, T["right_blurb"], fb, white, "right", 1.45)
+    if T.get("right_blurb"):
+        y += int(18 * U)
+        fb = fit(T["right_blurb"], rz, 16 * U, lambda z: font("Poppins-Light.ttf", z))
+        text_block(d, rz[2], y, T["right_blurb"], fb, white, "right", 1.45)
 
     # ---- bottom band: barcode left, wish right
-    by = bottom + gy("band_pad", 30)
-    barcode(d, m, by, int(170 * U), int(62 * U), U, white)
-    d.text((m, by + int(70 * U)), T.get("barcode_caption", ""), font=font("Poppins-Regular.ttf", 13 * U), fill=white)
-    fW = fi(50 * U)
-    text_block(d, W - m, by - int(6 * U), T["bottom_right"], fW, white, "right", 1.04)
+    if not mc.get("bleed_bottom"):
+        by = bottom + gy("band_pad", 30)
+        barcode(d, m, by, int(170 * U), int(62 * U), U, white)
+        d.text((m, by + int(70 * U)), T.get("barcode_caption", ""), font=font("Poppins-Regular.ttf", 13 * U), fill=white)
+        if T.get("bottom_right"):
+            text_block(d, W - m, by - int(6 * U), T["bottom_right"], fi(50 * U), white, "right", 1.04)
     return img
 
 

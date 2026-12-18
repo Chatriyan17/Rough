@@ -50,7 +50,7 @@
     "top_left": "Soori",
     "top_right": "The 50th Birthday Edition",
     "masthead": "SOORI",
-    "subtitle": "THE BIRTHDAY ISSUE",
+    "subtitle": "BIRTHDAY MAGAZINE",
     "left_number": "50",
     "left_title": [
       "YEARS OF",
@@ -63,19 +63,8 @@
       "BECOMES",
       "A STORY"
     ],
-    "right_blurb": [
-      "Fifty years of family,",
-      "friendship, journeys and",
-      "the moments that made him."
-    ],
-    "barcode_caption": "CHAPTER 50  \u00b7  WITH LOVE, YOUR FAMILY",
-    "bottom_right": [
-      "HAPPY 50TH",
-      "BIRTHDAY"
-    ],
-    "left_blurb": [
-      "Temples, beaches, hills",
-      "and a home full of love"
-    ]
-  }
+    "barcode_caption": "CHAPTER 50  \u00b7  WITH LOVE, YOUR FAMILY"
+  },
+  "bleed_bottom": true,
+  "zoom": 1.15
 }
