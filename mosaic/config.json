@@ -100,15 +100,6 @@
   ],
   "cutouts": [
     {
-      "label": "C1",
-      "photo": "photos/c1.jpg",
-      "x": 0.7,
-      "y": 0.416,
-      "height": 0.15,
-      "tone": "gray",
-      "flip": true
-    },
-    {
       "label": "C2",
       "photo": null,
       "x": 0.72,
