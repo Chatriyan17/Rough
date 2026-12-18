@@ -333,6 +333,9 @@ def render(cfg, debug=False):
         x0, y0, x1, y1 = [int(v * s_) for v, s_ in zip(ins["box"], (W, H, W, H))]
         draw.rectangle([x0 - gutter, y0 - gutter, x1 + gutter - 1, y1 + gutter - 1], fill=PAPER)
         src = load(ins["photo"]) if ins.get("photo") else placeholder(ins.get("label", "PHOTO"), 800, 450)
+        if ins.get("crop"):           # zoom: [x0, y0, x1, y1] as fractions of the source photo
+            cx0, cy0, cx1, cy1 = ins["crop"]
+            src = src.crop((int(cx0 * src.width), int(cy0 * src.height), int(cx1 * src.width), int(cy1 * src.height)))
         tile = tone_image(cover(src, x1 - x0, y1 - y0, tuple(ins.get("focus", [0.5, 0.5]))), ins.get("tone", "gray"))
         poster.paste(tile, (x0, y0))
 
