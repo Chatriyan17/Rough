@@ -84,8 +84,12 @@
     },
     {
       "label": "T6",
-      "photo": null,
-      "tone": "blue"
+      "photo": "photos/t6.jpg",
+      "tone": "blue",
+      "focus": [
+        0.55,
+        0.5
+      ]
     },
     {
       "label": "T7",
