@@ -333,6 +333,9 @@ def render(cfg, debug=False):
             den = np.asarray(Image.fromarray((a[..., 0] * 255).astype(np.uint8)).resize(small, Image.BOX)
                              .filter(ImageFilter.GaussianBlur(6)).resize((bw, bh), Image.BICUBIC), np.float32)[..., None] / 255.0
             fill = np.clip(num / np.maximum(den, 1e-3), 0, 255)
+            body = (rgb * a).sum(axis=(0, 1)) / max(1.0, a.sum())          # average body colour
+            wgt = np.clip(den / 0.25, 0, 1)
+            fill = fill * wgt + body * (1 - wgt)
             hero_rgb = Image.fromarray((rgb * a + fill * (1 - a)).astype(np.uint8))
         mask = bust_mask(bw, bh, canvas)
     else:
@@ -346,6 +349,11 @@ def render(cfg, debug=False):
         sm = cfg.get("outline_smooth", 8) * U             # round off bumps (stray hair, ragged shoulder)
         if sm:
             clip_mask = clip_mask.filter(ImageFilter.GaussianBlur(sm)).point(lambda v: 255 if v >= 128 else 0)
+    if clip_mask is not None and cfg.get("extend_below"):
+        # below this height the body widens into a full-width block (edge-to-edge covers)
+        arr = np.array(clip_mask)
+        arr[int(bh * cfg["extend_below"]):, :] = 255
+        clip_mask = Image.fromarray(arr)
     clip_np = np.asarray(clip_mask) > 0 if clip_mask is not None else mask_np
 
     face = cfg["hero"].get("face_box", [0.30, 0.08, 0.72, 0.36])   # normalised in bust box
@@ -433,6 +441,16 @@ def render(cfg, debug=False):
         erng = random.Random(9)
         for t in edge_tiles:
             t["tone"] = erng.choices(names, probs)[0] if not t["face"] else erng.choice(ftones)
+        if cfg.get("fill_edges") and pool:
+            # photos for the tiles added by the full-width extension (reusing the fill pool)
+            ext_y = bh * cfg.get("extend_below", 1.0)
+            ext = [t for t in edge_tiles if t["rect"][1] + t["rect"][3] > ext_y
+                   and min(t["rect"][2], t["rect"][3]) > cfg.get("fill_min_side", 30) * U]
+            ext.sort(key=lambda t: -(t["rect"][2] * t["rect"][3]))
+            for k, t in enumerate(ext):
+                ph = pool[k % len(pool)]
+                t["insert"] = {"photo": ph["photo"], "focus": ph.get("focus", [0.5, 0.35]),
+                               "tone": ph.get("tone", t["tone"]), "label": f"E{k + 1}", "auto": "tone" not in ph}
         kept += edge_tiles
 
     # balance visible colour area to the target weights (e.g. 60 / 30 / 10)

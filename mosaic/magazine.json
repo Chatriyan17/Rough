@@ -30,7 +30,9 @@
       "gray": "natural",
       "blue": "gray",
       "pink": "crimson"
-    }
+    },
+    "extend_below": 0.72,
+    "fill_edges": true
   },
   "mosaic_top": 330,
   "mosaic_max_width": 900,
@@ -66,5 +68,7 @@
     "barcode_caption": "CHAPTER 50  \u00b7  WITH LOVE, YOUR FAMILY"
   },
   "bleed_bottom": true,
-  "zoom": 1.15
+  "zoom": 1.15,
+  "edge_to_edge": false,
+  "side_fill": true
 }

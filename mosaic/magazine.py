@@ -117,6 +117,17 @@ def render(mc):
     bottom = H if mc.get("bleed_bottom") else H - gy("bottom_band", 175)
     s_ = min((bottom - top) / mos.height, gy("mosaic_max_width", 900) / mos.width)
     s_ *= mc.get("zoom", 1.0)                         # zoom in: extra height runs off the bottom edge
+    edge = None
+    if mc.get("edge_to_edge") and mc.get("bleed_bottom"):
+        # grow until the body, where it meets the bottom edge, spans the full page width
+        base = np.asarray(mmask) > 128
+        for _ in range(60):
+            row = min(base.shape[0] - 1, int((H - top) / s_) - 1)
+            xs = np.where(base[row])[0]
+            if len(xs) and (xs.max() - xs.min()) * s_ >= W * 1.01:
+                edge = ((xs.min() + xs.max()) / 2) * s_
+                break
+            s_ *= 1.02
     mos = mos.resize((int(mos.width * s_), int(mos.height * s_)), Image.LANCZOS)
     mmask = mmask.resize(mos.size, Image.LANCZOS)
     mm = np.asarray(mmask) > 128
@@ -126,12 +137,50 @@ def render(mc):
     mx = int(W / 2 - head_c)
     if mos.width <= W - m:
         mx = max(m // 2, min(mx, W - m // 2 - mos.width))
+    if edge is not None:
+        mx = int(W / 2 - edge)                          # centre on the bottom edge
     my = top if mc.get("bleed_bottom") else bottom - mos.height
+    side_tiles = []
+    if mc.get("side_fill") and mc.get("bleed_bottom"):
+        # extra photo tiles beside the body at the bottom, out to both page edges
+        import random as _r
+        import poster as _p
+        pool = _p.fill_pool(json.load(open(os.path.join(HERE, mc.get("mosaic_config", "config.json")))).get("fill_photos"))
+        rng_ = _r.Random(21)
+        g_ = max(2, int(mc.get("gutter", 5) * U))
+        mmb = np.asarray(mmask) > 128
+        r_end = min(mmb.shape[0], H - my)                 # rows that are actually on the page
+        vis = mmb[:r_end]
+        lefts = np.array([np.argmax(r) if r.any() else 10 ** 6 for r in vis])
+        rights = np.array([len(r) - 1 - np.argmax(r[::-1]) if r.any() else -1 for r in vis])
+        lo = int(r_end * 0.5)
+        min_l, max_r = lefts[lo:].min(), rights[lo:].max()
+        ys = np.where(lefts[lo:] <= min_l + 6 * U)[0]
+        y_start = lo + (ys[0] if len(ys) else 0)
+        y0 = my + y_start
+        left_edge, right_edge = mx + min_l, mx + max_r
+        regions = [(0, y0, left_edge - g_, H), (right_edge + g_, y0, W, H)]
+        k = 0
+        tones = mc.get("side_tones", ["natural", "gray", "natural", "crimson", "natural", "gray"])
+        for (x0, yy0, x1, y1) in regions:
+            if x1 - x0 < 40 * U:
+                continue
+            for (tx, ty, tw, th) in _p.split_tiles((0, 0, x1 - x0, y1 - yy0), rng_, int(60 * U), int(200 * U)):
+                if tw <= g_ * 2 or th <= g_ * 2 or not pool:
+                    continue
+                ph = pool[(k * 7 + 3) % len(pool)]
+                tile = _p.cover(_p.load(ph["photo"]), tw - g_, th - g_, tuple(ph.get("focus", [0.5, 0.35])))
+                _p.REMAP.clear()
+                side_tiles.append((_p.tone_image(tile, tones[k % len(tones)]), (x0 + tx + g_ // 2, yy0 + ty + g_ // 2)))
+                k += 1
+
     glow = Image.new("L", (W, H), 0)
     glow.paste(mmask, (mx, my))
     glow = glow.filter(ImageFilter.GaussianBlur(28 * U)).point(lambda v: int(v * 0.35))
     img.paste(Image.new("RGB", (W, H), (0, 0, 0)), (0, 0), glow)
     img.paste(mos, (mx, my), mmask)
+    for t_img, pos in side_tiles:
+        img.paste(t_img, pos)
     d = ImageDraw.Draw(img)
     head_l, head_r = mx + cols.min(), mx + cols.max()
     z_top, z_bot = sy + int(40 * U), my + sh
