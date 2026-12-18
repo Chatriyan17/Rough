@@ -117,17 +117,19 @@ def render_cover(cc):
     cx = W // 2
     # ---- top label + title
     m = Image.new("L", (W, H), 0); md = ImageDraw.Draw(m)
-    draw_spaced(md, cx, int(95 * U), T["label"].upper(), font("CormorantGaramond.ttf", 30 * U, 600), 255, int(9 * U))
-    ornament(md, cx, int(150 * U), int(120 * U), U)
+    L = cc.get("layout", {})
+    g = lambda k, dflt: int(L.get(k, dflt) * U)
+    draw_spaced(md, cx, g("label_y", 95), T["label"].upper(), font("CormorantGaramond.ttf", 30 * U, 600), 255, int(9 * U))
+    ornament(md, cx, g("label_rule_y", 150), int(120 * U), U)
     stamp(cover, m, accent, rng)
 
     f_pre = font("CormorantGaramond-Italic.ttf", 58 * U, 500)
-    draw_spaced(d, cx, int(165 * U), T["pre_title"], f_pre, ink)
+    draw_spaced(d, cx, g("pre_title_y", 165), T["pre_title"], f_pre, ink)
     f_name = font("PlayfairDisplay.ttf", T.get("name_size", 120) * U, 700)
     nw = d.textlength(T["name"], font=f_name)
     if nw > W * 0.80:                                         # shrink long names to fit
         f_name = font("PlayfairDisplay.ttf", T.get("name_size", 120) * U * W * 0.80 / nw, 700)
-    d.text((cx, int(235 * U)), T["name"], font=f_name, fill=ink, anchor="ma")
+    d.text((cx, g("name_y", 235)), T["name"], font=f_name, fill=ink, anchor="ma")
 
     # ---- mosaic portrait
     mos, mmask = mosaic_image(cc)
@@ -144,13 +146,13 @@ def render_cover(cc):
     cover.paste(mos, (mx, top), mmask)
 
     # ---- chapter + wish
-    y0 = bottom + int(28 * U)
+    y0 = bottom + g("bottom_gap", 28)
     m = Image.new("L", (W, H), 0); md = ImageDraw.Draw(m)
     ornament(md, cx, y0, int(170 * U), U)
-    md.text((cx, y0 + int(18 * U)), T["chapter"], font=font("PlayfairDisplay-Italic.ttf", 64 * U, 500), fill=255, anchor="ma")
+    md.text((cx, y0 + g("chapter_dy", 18)), T["chapter"], font=font("PlayfairDisplay-Italic.ttf", 64 * U, 500), fill=255, anchor="ma")
     stamp(cover, m, accent, rng)
-    draw_spaced(d, cx, y0 + int(105 * U), T["wish"].upper(), font("CormorantGaramond.ttf", 34 * U, 600), ink, int(10 * U))
-    d.text((cx, y0 + int(160 * U)), T["from"], font=font("CormorantGaramond-Italic.ttf", 36 * U, 500), fill=ink, anchor="ma")
+    draw_spaced(d, cx, y0 + g("wish_dy", 105), T["wish"].upper(), font("CormorantGaramond.ttf", 34 * U, 600), ink, int(10 * U))
+    d.text((cx, y0 + g("from_dy", 160)), T["from"], font=font("CormorantGaramond-Italic.ttf", 36 * U, 500), fill=ink, anchor="ma")
     return cover
 
 

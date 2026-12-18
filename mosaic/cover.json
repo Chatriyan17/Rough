@@ -16,15 +16,15 @@
   ],
   "accent": "gold",
   "mosaic_config": "config.json",
-  "mosaic_top": 410,
-  "mosaic_bottom": 1210,
-  "mosaic_max_width": 800,
+  "mosaic_top": 372,
+  "mosaic_bottom": 1272,
+  "mosaic_max_width": 880,
   "text": {
     "label": "A Birthday Memoir",
     "pre_title": "The Story of",
-    "name": "[Name]",
-    "name_size": 120,
-    "chapter": "Chapter [Age]",
+    "name": "Soori",
+    "name_size": 160,
+    "chapter": "Chapter 50",
     "wish": "Happy Birthday",
     "from": "With love, from your family"
   },
@@ -34,5 +34,15 @@
       "blue": "gray",
       "pink": "gold"
     }
+  },
+  "layout": {
+    "label_y": 78,
+    "label_rule_y": 122,
+    "pre_title_y": 128,
+    "name_y": 178,
+    "bottom_gap": 12,
+    "chapter_dy": 8,
+    "wish_dy": 82,
+    "from_dy": 122
   }
 }
