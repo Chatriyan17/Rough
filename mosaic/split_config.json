@@ -1,0 +1,25 @@
+{
+  "size": [2400, 3200],
+  "dpi": 133,
+  "gutter": 6,
+  "grain": 9,
+  "hero": {"photo": "photos/hero.jpg", "width": 1.25, "anchor": [0.49, 0.0], "at": [0.5, 0.03], "contrast": 1.45},
+
+  "panels": [
+    {"label": "P1", "box": [0.24, 0.19, 0.37, 0.29], "tone": "gray", "photo": null, "detail": {"center": [0.53, 0.16], "zoom": 1.3}},
+    {"label": "P2", "box": [0.37, 0.19, 0.50, 0.29], "tone": "red",  "photo": null, "detail": {"center": [0.385, 0.158], "zoom": 1.7}},
+    {"label": "P3", "box": [0.27, 0.29, 0.39, 0.40], "tone": "gray", "photo": null, "detail": {"center": [0.655, 0.185], "zoom": 1.6}},
+    {"label": "P4", "box": [0.39, 0.29, 0.50, 0.40], "tone": "gray", "photo": null, "detail": {"center": [0.45, 0.205], "zoom": 1.6}},
+    {"label": "P5", "box": [0.33, 0.40, 0.50, 0.50], "tone": "gray", "photo": null, "detail": {"center": [0.445, 0.25], "zoom": 1.6}},
+    {"label": "P6", "box": [0.10, 0.50, 0.33, 0.63], "tone": "red",  "photo": null, "detail": {"center": [0.5, 0.17], "zoom": 0.8}},
+    {"label": "T5", "box": [0.33, 0.50, 0.50, 0.63], "tone": "gray", "photo": "photos/t5.jpg", "focus": [0.5, 0.5]},
+    {"label": "P7", "box": [0.56, 0.47, 0.70, 0.60], "tone": "red",  "photo": null, "detail": {"center": [0.6, 0.29], "zoom": 1.5}},
+    {"label": "P8", "box": [0.00, 0.63, 0.18, 0.80], "tone": "red",  "photo": null, "detail": {"center": [0.2, 0.62], "zoom": 1.0}},
+    {"label": "P9", "box": [0.18, 0.63, 0.50, 0.80], "tone": "gray", "photo": null, "detail": {"center": [0.45, 0.30], "zoom": 1.2}},
+    {"label": "T1", "box": [0.06, 0.80, 0.50, 1.00], "tone": "gray", "photo": "photos/t1.jpg", "focus": [0.5, 0.3]},
+    {"label": "P10", "box": [0.62, 0.76, 1.00, 1.00], "tone": "gray", "photo": null, "detail": {"center": [0.49, 0.17], "zoom": 0.7}}
+  ],
+
+  "cuts": [[[0.43, 0.0], [0.43, 0.19]], [[0.50, 0.40], [0.50, 1.0]]],
+  "texts": []
+}

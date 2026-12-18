@@ -1,5 +1,7 @@
 mosaic/out/poster*.png
 mosaic/out/slot_map.png
+mosaic/out/split_poster.png
+mosaic/out/split_slots.png
 mosaic/photos/*.cutout.png
 __pycache__/
 mosaic/photos/*
