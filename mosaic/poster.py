@@ -28,6 +28,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TONES = {
     "pink": (214, 62, 150),
     "blue": (82, 152, 198),
+    "coral": (236, 98, 70),
+    "gold": (226, 168, 36),
+    "teal": (28, 156, 140),
+    "violet": (126, 82, 196),
 }
 INK = (22, 16, 26)          # deepest shadow
 PAPER = (255, 255, 255)
@@ -299,8 +303,20 @@ def render(cfg, debug=False):
     weights = cfg.get("tone_weights", {"gray": 0.55, "blue": 0.28, "pink": 0.17})
     names, probs = list(weights), list(weights.values())
     face_tones = cfg["hero"].get("face_tones", ["blue", "gray", "gray", "pink"])
+    def touching(a, b, pad=4):
+        ax, ay, aw, ah = a; bx_, by_, bw_, bh_ = b
+        return not (ax + aw + pad < bx_ or bx_ + bw_ + pad < ax or ay + ah + pad < by_ or by_ + bh_ + pad < ay)
+    old_names = ["gray", "blue", "pink"]           # keep the main rng sequence stable so photo slots never move
     for t in kept:
-        t["tone"] = rng.choice(face_tones) if t["face"] else rng.choices(names, probs)[0]
+        rng.choice(face_tones) if t["face"] else rng.choices(old_names, [0.55, 0.28, 0.17])
+    trng = random.Random(cfg.get("tone_seed", 11))
+    for t in kept:
+        if t["face"]:
+            t["tone"] = trng.choice(face_tones)
+            continue
+        near = {o["tone"] for o in kept if "tone" in o and o is not t and touching(t["rect"], o["rect"])}
+        w_ = [pr * (0.08 if nm in near else 1.0) for nm, pr in zip(names, probs)]
+        t["tone"] = trng.choices(names, w_)[0]
 
     # swap some tiles for the supporting photos (largest non-face tiles, spread out)
     inserts = cfg.get("tile_photos", [])

@@ -24,7 +24,13 @@
       0.66,
       0.36
     ],
-    "silhouette_from_photo": true
+    "silhouette_from_photo": true,
+    "face_tones": [
+      "blue",
+      "gray",
+      "gray",
+      "pink"
+    ]
   },
   "tile_photos": [
     {
@@ -45,7 +51,7 @@
     {
       "label": "T2",
       "photo": "photos/t2.jpg",
-      "tone": "gray",
+      "tone": "coral",
       "box": [
         0.7020833333333333,
         0.7997222222222222,
@@ -66,7 +72,7 @@
     {
       "label": "T3",
       "photo": "photos/t3.jpg",
-      "tone": "blue",
+      "tone": "teal",
       "box": [
         0.1225,
         0.7280555555555556,
@@ -87,7 +93,7 @@
     {
       "label": "T4",
       "photo": "photos/t4.jpg",
-      "tone": "pink",
+      "tone": "gold",
       "box": [
         0.6167,
         0.5597,
@@ -108,7 +114,7 @@
     {
       "label": "T5",
       "photo": "photos/t5.jpg",
-      "tone": "gray",
+      "tone": "violet",
       "focus": [
         0.5,
         0.5
@@ -126,7 +132,7 @@
     {
       "label": "T7",
       "photo": "photos/t7.jpg",
-      "tone": "gray",
+      "tone": "coral",
       "focus": [
         0.5,
         0.5
@@ -140,7 +146,7 @@
     {
       "label": "OFFICE",
       "photo": "photos/office.jpg",
-      "tone": "gray",
+      "tone": "teal",
       "box": [
         0.46375,
         0.6886111111111111,
@@ -170,7 +176,7 @@
         0.37,
         0.885
       ],
-      "tone": "gray",
+      "tone": "gold",
       "crop": [
         0.04,
         0.0,
@@ -340,5 +346,15 @@
       ]
     }
   ],
-  "fill_repeat": false
+  "fill_repeat": false,
+  "tone_weights": {
+    "gray": 0.22,
+    "pink": 0.14,
+    "blue": 0.14,
+    "coral": 0.13,
+    "gold": 0.12,
+    "teal": 0.13,
+    "violet": 0.12
+  },
+  "tone_seed": 42
 }
