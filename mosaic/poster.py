@@ -116,10 +116,21 @@ def bust_mask(w, h, hero_rgba=None):
     return m
 
 
-def split_tiles(rect, rng, min_side, max_side, depth=0):
+def split_tiles(rect, rng, min_side, max_side, depth=0, face=None, mask=None):
     x, y, w, h = rect
     big = max(w, h)
     stop = big < min_side * 2.2 or (big < max_side and rng.random() < 0.28 + depth * 0.05)
+    if mask is not None and stop and big >= min_side * 1.6 and w > 0 and h > 0:
+        cov = mask[y:y + h, x:x + w].mean()
+        if 0.08 < cov < 0.9:      # straddles the outline -> refine so the edge follows the body
+            stop = False
+    if face and not stop:
+        fx0, fy0, fx1, fy1 = face
+        ox = max(0, min(x + w, fx1) - max(x, fx0))
+        oy = max(0, min(y + h, fy1) - max(y, fy0))
+        # keep the face in a few big tiles so it stays readable
+        if ox * oy > 0.5 * w * h and big < (fx1 - fx0) * 0.52:
+            stop = True
     if stop:
         return [rect]
     vertical = w > h * rng.uniform(0.8, 1.25)
@@ -132,7 +143,7 @@ def split_tiles(rect, rng, min_side, max_side, depth=0):
         parts = [(x, y, w, cut), (x, y + cut, w, h - cut)]
     out = []
     for p in parts:
-        out += split_tiles(p, rng, min_side, max_side, depth + 1)
+        out += split_tiles(p, rng, min_side, max_side, depth + 1, face, mask)
     return out
 
 
@@ -264,7 +275,7 @@ def render(cfg, debug=False):
         hw, hh = int(hero_src.width * s), int(hero_src.height * s)
         canvas = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
         canvas.paste(hero_src.resize((hw, hh), Image.LANCZOS), ((bw - hw) // 2, bh - hh))
-        hero_rgb = Image.new("RGB", (bw, bh), PAPER)
+        hero_rgb = Image.new("RGB", (bw, bh), tuple(cfg["hero"].get("backdrop", [215, 215, 215])))
         hero_rgb.paste(canvas, (0, 0), canvas)
         mask = bust_mask(bw, bh, canvas)
     else:
@@ -272,9 +283,10 @@ def render(cfg, debug=False):
         mask = bust_mask(bw, bh)
     mask_np = np.asarray(mask) > 0
 
-    tiles = split_tiles((0, 0, bw, bh), rng, int(cfg.get("min_tile", 45) * U), int(cfg.get("max_tile", 230) * U))
     face = cfg["hero"].get("face_box", [0.30, 0.08, 0.72, 0.36])   # normalised in bust box
     fx0, fy0, fx1, fy1 = face[0] * bw, face[1] * bh, face[2] * bw, face[3] * bh
+    tiles = split_tiles((0, 0, bw, bh), rng, int(cfg.get("min_tile", 45) * U), int(cfg.get("max_tile", 230) * U),
+                        face=(fx0, fy0, fx1, fy1), mask=mask_np)
 
     kept = []
     for (x, y, w, h) in tiles:
@@ -286,8 +298,9 @@ def render(cfg, debug=False):
     # tones for hero tiles
     weights = cfg.get("tone_weights", {"gray": 0.55, "blue": 0.28, "pink": 0.17})
     names, probs = list(weights), list(weights.values())
+    face_tones = cfg["hero"].get("face_tones", ["blue", "gray", "gray", "pink"])
     for t in kept:
-        t["tone"] = rng.choices(names, probs)[0]
+        t["tone"] = rng.choice(face_tones) if t["face"] else rng.choices(names, probs)[0]
 
     # swap some tiles for the supporting photos (largest non-face tiles, spread out)
     inserts = cfg.get("tile_photos", [])
@@ -359,7 +372,7 @@ def render(cfg, debug=False):
         label = cfg.get("top_icon_text", "1-UP")
         total = 10 * px + 3 * px + pixel_width(label, px)
         ix = int(W / 2 - total / 2)
-        iy = int(by0 - 70 * U)
+        iy = int(by0 + min(t_["rect"][1] for t_ in kept) - 60 * U)
         pixel_sprite(draw, (ix, iy), ONE_UP, px, {"p": pink, "k": INK, "w": PAPER})
         pixel_text(draw, (ix + 13 * px, iy + px // 2), label, px, pink, stripes=False)
 

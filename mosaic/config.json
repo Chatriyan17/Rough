@@ -1,50 +1,168 @@
 {
-  "size": [2400, 3600],
+  "size": [
+    2400,
+    3600
+  ],
   "dpi": 150,
   "seed": 7,
   "gutter": 5,
-  "bust_box": [0.12, 0.13, 0.88, 0.885],
-
+  "bust_box": [
+    0.12,
+    0.13,
+    0.88,
+    0.885
+  ],
   "hero": {
-    "photo": null,
-    "focus": [0.5, 0.35],
-    "face_box": [0.30, 0.08, 0.72, 0.36],
-    "silhouette_from_photo": false
+    "photo": "photos/hero.jpg",
+    "focus": [
+      0.5,
+      0.35
+    ],
+    "face_box": [
+      0.25,
+      0.02,
+      0.66,
+      0.36
+    ],
+    "silhouette_from_photo": true
   },
-
   "tile_photos": [
-    {"label": "T1", "photo": null, "tone": "pink"},
-    {"label": "T2", "photo": null, "tone": "gray"},
-    {"label": "T3", "photo": null, "tone": "blue"},
-    {"label": "T4", "photo": null, "tone": "pink"},
-    {"label": "T5", "photo": null, "tone": "gray"},
-    {"label": "T6", "photo": null, "tone": "blue"},
-    {"label": "T7", "photo": null, "tone": "gray"},
-    {"label": "T8", "photo": null, "tone": "pink"}
+    {
+      "label": "T1",
+      "photo": null,
+      "tone": "pink"
+    },
+    {
+      "label": "T2",
+      "photo": null,
+      "tone": "gray"
+    },
+    {
+      "label": "T3",
+      "photo": null,
+      "tone": "blue"
+    },
+    {
+      "label": "T4",
+      "photo": null,
+      "tone": "pink"
+    },
+    {
+      "label": "T5",
+      "photo": null,
+      "tone": "gray"
+    },
+    {
+      "label": "T6",
+      "photo": null,
+      "tone": "blue"
+    },
+    {
+      "label": "T7",
+      "photo": null,
+      "tone": "gray"
+    },
+    {
+      "label": "T8",
+      "photo": null,
+      "tone": "pink"
+    }
   ],
-
   "cutouts": [
-    {"label": "C1", "photo": null, "x": 0.27, "y": 0.43, "height": 0.17, "tone": "gray"},
-    {"label": "C2", "photo": null, "x": 0.72, "y": 0.27, "height": 0.08, "tone": "pink", "rotate": -20},
-    {"label": "C3", "photo": null, "x": 0.82, "y": 0.33, "height": 0.07, "tone": "pink", "rotate": 15},
-    {"label": "C4", "photo": null, "x": 0.17, "y": 0.62, "height": 0.13, "tone": "pink"},
-    {"label": "C5", "photo": null, "x": 0.40, "y": 0.68, "height": 0.13, "tone": "pink"},
-    {"label": "C6", "photo": null, "x": 0.76, "y": 0.89, "height": 0.25, "tone": "pink", "outline": 0},
-    {"label": "C7", "photo": null, "x": 0.92, "y": 0.89, "height": 0.14, "tone": "gray"}
+    {
+      "label": "C1",
+      "photo": null,
+      "x": 0.27,
+      "y": 0.43,
+      "height": 0.17,
+      "tone": "gray"
+    },
+    {
+      "label": "C2",
+      "photo": null,
+      "x": 0.72,
+      "y": 0.27,
+      "height": 0.08,
+      "tone": "pink",
+      "rotate": -20
+    },
+    {
+      "label": "C3",
+      "photo": null,
+      "x": 0.82,
+      "y": 0.33,
+      "height": 0.07,
+      "tone": "pink",
+      "rotate": 15
+    },
+    {
+      "label": "C4",
+      "photo": null,
+      "x": 0.17,
+      "y": 0.62,
+      "height": 0.13,
+      "tone": "pink"
+    },
+    {
+      "label": "C5",
+      "photo": null,
+      "x": 0.4,
+      "y": 0.68,
+      "height": 0.13,
+      "tone": "pink"
+    },
+    {
+      "label": "C6",
+      "photo": null,
+      "x": 0.76,
+      "y": 0.89,
+      "height": 0.25,
+      "tone": "pink",
+      "outline": 0
+    },
+    {
+      "label": "C7",
+      "photo": null,
+      "x": 0.92,
+      "y": 0.89,
+      "height": 0.14,
+      "tone": "gray"
+    }
   ],
-
   "frames": [
-    {"label": "GROUP", "photo": null, "box": [0.06, 0.80, 0.37, 0.885], "tone": "gray"}
+    {
+      "label": "GROUP",
+      "photo": null,
+      "box": [
+        0.06,
+        0.8,
+        0.37,
+        0.885
+      ],
+      "tone": "gray"
+    }
   ],
-
   "stickers": [
-    {"text": "BOOM", "x": 0.19, "y": 0.71, "px": 7, "rotate": 14, "bg": "pink"}
+    {
+      "text": "BOOM",
+      "x": 0.19,
+      "y": 0.71,
+      "px": 7,
+      "rotate": 14,
+      "bg": "pink"
+    }
   ],
-
   "top_icon": true,
   "top_icon_text": "1-UP",
-  "title": {"line1": "YOUR NAME", "middle": "vs.", "line2": "THE WORLD", "px": 6.5, "x": 0.06, "y": 0.902},
-  "credits": "a mosaic poster presented by your studio · starring your cast · photography by your team · designed by you · edit this credit block in config.json",
+  "title": {
+    "line1": "YOUR NAME",
+    "middle": "vs.",
+    "line2": "THE WORLD",
+    "px": 6.5,
+    "x": 0.06,
+    "y": 0.902
+  },
+  "credits": "a mosaic poster presented by your studio \u00b7 starring your cast \u00b7 photography by your team \u00b7 designed by you \u00b7 edit this credit block in config.json",
   "badge": true,
   "grain": 6
 }
