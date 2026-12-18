@@ -49,8 +49,12 @@
     },
     {
       "label": "T5",
-      "photo": null,
-      "tone": "gray"
+      "photo": "photos/t5.jpg",
+      "tone": "gray",
+      "focus": [
+        0.5,
+        0.5
+      ]
     },
     {
       "label": "T6",
