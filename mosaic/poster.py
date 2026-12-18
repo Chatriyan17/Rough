@@ -39,6 +39,9 @@ TONES = {
     "red": (194, 40, 36),
     "cobalt": (36, 70, 196),
     "crimson": (206, 26, 32),
+    "sepia": (150, 140, 122),
+    "cyan": (34, 150, 196),
+    "deepblue": (20, 82, 156),
 }
 REMAP = {}            # e.g. {"gray": "steel", "blue": "royal", "pink": "navy"} (set per config)
 INK_NOW = [None]
@@ -541,6 +544,9 @@ def render(cfg, debug=False):
             pn = np.asarray(Image.fromarray(pn).resize((W, H), Image.BICUBIC))[..., None]
             arr = np.where(paper, np.clip(arr + pn, 0, 255), arr)
         poster = Image.fromarray(arr.astype(np.uint8))
+    if cfg.get("border"):
+        b_ = cfg["border"]; bw_ = int(b_.get("width", 18) * U)
+        ImageDraw.Draw(poster).rectangle([0, 0, W - 1, H - 1], outline=tuple(b_.get("color", [20, 82, 156])), width=bw_)
     return poster
 
 

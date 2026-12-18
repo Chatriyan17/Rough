@@ -420,7 +420,34 @@
       ],
       "highlight": 0.4,
       "paper_texture": 4
+    },
+    "grande": {
+      "tone_remap": {
+        "gray": "sepia",
+        "blue": "cyan",
+        "pink": "deepblue"
+      },
+      "ink": [
+        22,
+        28,
+        40
+      ],
+      "background": [
+        246,
+        242,
+        226
+      ],
+      "highlight": 0.62,
+      "paper_texture": 2,
+      "border": {
+        "color": [
+          20,
+          82,
+          156
+        ],
+        "width": 22
+      }
     }
   },
-  "palette": "marine"
+  "palette": "grande"
 }
