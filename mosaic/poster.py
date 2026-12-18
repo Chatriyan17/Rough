@@ -323,11 +323,30 @@ def render(cfg, debug=False):
         canvas.paste(hero_src.resize((hw, hh), Image.LANCZOS), ((bw - hw) // 2, bh - hh))
         hero_rgb = Image.new("RGB", (bw, bh), tuple(cfg["hero"].get("backdrop", [215, 215, 215])))
         hero_rgb.paste(canvas, (0, 0), canvas)
+        if cfg.get("clip_to_silhouette"):
+            # fill the empty background (e.g. the gap between arm and body) with nearby body colours
+            a = np.asarray(canvas.getchannel("A"), np.float32)[..., None] / 255.0
+            rgb = np.asarray(canvas.convert("RGB"), np.float32)
+            small = (max(1, bw // 16), max(1, bh // 16))
+            num = np.asarray(Image.fromarray((rgb * a).astype(np.uint8)).resize(small, Image.BOX)
+                             .filter(ImageFilter.GaussianBlur(6)).resize((bw, bh), Image.BICUBIC), np.float32)
+            den = np.asarray(Image.fromarray((a[..., 0] * 255).astype(np.uint8)).resize(small, Image.BOX)
+                             .filter(ImageFilter.GaussianBlur(6)).resize((bw, bh), Image.BICUBIC), np.float32)[..., None] / 255.0
+            fill = np.clip(num / np.maximum(den, 1e-3), 0, 255)
+            hero_rgb = Image.fromarray((rgb * a + fill * (1 - a)).astype(np.uint8))
         mask = bust_mask(bw, bh, canvas)
     else:
         hero_rgb = cover(hero_src, bw, bh, focus)
         mask = bust_mask(bw, bh)
     mask_np = np.asarray(mask) > 0
+    clip_mask = None
+    if cfg.get("clip_to_silhouette"):
+        k = int(cfg.get("close_gaps", 40) * U) | 1       # fill holes like the gap between arm and body
+        clip_mask = mask.filter(ImageFilter.MaxFilter(k)).filter(ImageFilter.MinFilter(k)) if k > 1 else mask
+        sm = cfg.get("outline_smooth", 8) * U             # round off bumps (stray hair, ragged shoulder)
+        if sm:
+            clip_mask = clip_mask.filter(ImageFilter.GaussianBlur(sm)).point(lambda v: 255 if v >= 128 else 0)
+    clip_np = np.asarray(clip_mask) > 0 if clip_mask is not None else mask_np
 
     face = cfg["hero"].get("face_box", [0.30, 0.08, 0.72, 0.36])   # normalised in bust box
     fx0, fy0, fx1, fy1 = face[0] * bw, face[1] * bh, face[2] * bw, face[3] * bh
@@ -340,7 +359,7 @@ def render(cfg, debug=False):
         on_face = not (x + w < fx0 or x > fx1 or y + h < fy0 or y > fy1)
         if cov >= 0.5:
             kept.append({"rect": (x, y, w, h), "face": on_face})
-        elif cov >= cfg.get("tile_coverage", 0.5):     # edge tiles, only used when clipping to the outline
+        elif clip_np[y:y + h, x:x + w].mean() >= cfg.get("tile_coverage", 0.5):   # edge tiles (clip mode)
             edge_tiles.append({"rect": (x, y, w, h), "face": on_face, "edge": True})
 
     # tones for hero tiles
@@ -403,11 +422,17 @@ def render(cfg, debug=False):
                               "auto": "tone" not in ph}
         print(f"auto-fill: {len(free)} free tiles, {min(len(free), len(pool))} filled")
 
+    ftones = cfg.get("face_tones") or face_tones       # palette may restyle the face without moving slots
+    if cfg.get("face_tones"):
+        frng = random.Random(13)
+        for t in kept:
+            if t["face"]:
+                t["tone"] = frng.choice(ftones)
     # edge tiles join after every random choice above, so photo slots never move
     if edge_tiles:
         erng = random.Random(9)
         for t in edge_tiles:
-            t["tone"] = erng.choices(names, probs)[0] if not t["face"] else erng.choice(face_tones)
+            t["tone"] = erng.choices(names, probs)[0] if not t["face"] else erng.choice(ftones)
         kept += edge_tiles
 
     # balance visible colour area to the target weights (e.g. 60 / 30 / 10)
@@ -566,11 +591,16 @@ def render(cfg, debug=False):
     # double-exposure look: trim the whole mosaic to the hero's real outline (smooth, full body shape)
     if cfg.get("clip_to_silhouette"):
         full = Image.new("L", (W, H), 0)
-        k = int(cfg.get("close_gaps", 40) * U) | 1       # fill holes like the gap between arm and body
-        solid = mask.filter(ImageFilter.MaxFilter(k)).filter(ImageFilter.MinFilter(k)) if k > 1 else mask
-        soft = solid.filter(ImageFilter.GaussianBlur(cfg.get("edge_softness", 1.5) * U))
+        soft = clip_mask.filter(ImageFilter.GaussianBlur(cfg.get("edge_softness", 1.5) * U))
         full.paste(soft, (int(bx0), int(by0)))
         fd = ImageDraw.Draw(full)
+        for t_ in kept:                                   # photo tiles are never trimmed
+            if "insert" in t_ and not t_.get("covered"):
+                x, y, w, h = t_["rect"]
+                fd.rectangle([bx0 + x, by0 + y, bx0 + x + w, by0 + y + h], fill=255)
+        for ins in inserts:
+            if "box" in ins:
+                b = ins["box"]; fd.rectangle([b[0] * W, b[1] * H, b[2] * W, b[3] * H], fill=255)
         for f_ in cfg.get("frames", []):                  # framed photos stay whole
             b = f_["box"]; fd.rectangle([b[0] * W, b[1] * H, b[2] * W, b[3] * H], fill=255)
         poster = Image.composite(poster, Image.new("RGB", (W, H), bg), full)

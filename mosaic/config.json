@@ -547,7 +547,13 @@
       "natural_saturation": 0.9,
       "clip_to_silhouette": true,
       "tile_coverage": 0.03,
-      "grain": 4
+      "grain": 4,
+      "face_tones": [
+        "gray",
+        "gray",
+        "gray",
+        "blue"
+      ]
     }
   },
   "palette": "natural"
