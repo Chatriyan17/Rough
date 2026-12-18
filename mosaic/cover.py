@@ -99,7 +99,10 @@ def render_cover(cc):
     rng = np.random.default_rng(4)
     ink = tuple(cc.get("ink", [38, 32, 30]))
     accent = cc.get("accent", "gold")
-    cover = linen((W, H), cc["background"], rng)
+    if cc.get("texture", True):
+        cover = linen((W, H), cc["background"], rng)
+    else:
+        cover = Image.new("RGB", (W, H), tuple(cc["background"]))
     d = ImageDraw.Draw(cover)
     T = cc["text"]
 

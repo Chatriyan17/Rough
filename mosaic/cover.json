@@ -5,9 +5,9 @@
   ],
   "dpi": 400,
   "background": [
-    243,
-    236,
-    220
+    255,
+    255,
+    255
   ],
   "ink": [
     38,
@@ -45,7 +45,7 @@
     "wish_dy": 82,
     "from_dy": 122
   },
-  "extras": "",
+  "extras": "words",
   "cameos": [
     {
       "photo": "photos/fill/p18.jpg",
@@ -77,5 +77,6 @@
       "Journeys",
       "& Memories"
     ]
-  ]
+  ],
+  "texture": false
 }
