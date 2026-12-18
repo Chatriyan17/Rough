@@ -352,5 +352,20 @@
     "blue": 0.3,
     "pink": 0.1
   },
-  "tone_mode": "classic"
+  "tone_mode": "classic",
+  "tone_remap": {
+    "gray": "steel",
+    "blue": "royal",
+    "pink": "navy"
+  },
+  "ink": [
+    10,
+    20,
+    42
+  ],
+  "background": [
+    238,
+    241,
+    245
+  ]
 }

@@ -32,7 +32,12 @@ TONES = {
     "gold": (226, 168, 36),
     "teal": (28, 156, 140),
     "violet": (126, 82, 196),
+    "navy": (22, 56, 120),
+    "royal": (44, 98, 178),
+    "steel": (112, 132, 158),
 }
+REMAP = {}            # e.g. {"gray": "steel", "blue": "royal", "pink": "navy"} (set per config)
+INK_NOW = [None]
 INK = (22, 16, 26)          # deepest shadow
 PAPER = (255, 255, 255)
 
@@ -40,16 +45,18 @@ PAPER = (255, 255, 255)
 def tone_image(img, tone, contrast=1.15):
     """Return an RGB(A) image recoloured as grey, pink or blue duotone."""
     alpha = img.getchannel("A") if img.mode == "RGBA" else None
+    tone = REMAP.get(tone, tone)
+    ink = INK_NOW[0] or INK
     g = ImageOps.autocontrast(img.convert("L"), cutoff=1)
     a = np.asarray(g, dtype=np.float32) / 255.0
     a = np.clip((a - 0.5) * contrast + 0.5, 0, 1)
     if tone == "gray" or tone not in TONES:
-        lo, hi = np.array(INK, np.float32), np.array((250, 250, 250), np.float32)
+        lo, hi = np.array(ink, np.float32), np.array((250, 250, 250), np.float32)
         out = lo + (hi - lo) * a[..., None]
     else:
         c = np.array(TONES[tone], np.float32)
         light = c + (np.array(PAPER, np.float32) - c) * 0.80
-        lo = np.array(INK, np.float32)
+        lo = np.array(ink, np.float32)
         mid = 0.55
         t1 = np.clip(a / mid, 0, 1)[..., None]
         t2 = np.clip((a - mid) / (1 - mid), 0, 1)[..., None]
@@ -260,7 +267,10 @@ def render(cfg, debug=False):
     W, H = cfg.get("size", [2400, 3600])
     rng = random.Random(cfg.get("seed", 7))
     U = W / 1000.0                                    # layout unit
-    poster = Image.new("RGB", (W, H), PAPER)
+    REMAP.clear(); REMAP.update(cfg.get("tone_remap", {}))
+    INK_NOW[0] = tuple(cfg["ink"]) if cfg.get("ink") else None
+    bg = tuple(cfg.get("background", PAPER))
+    poster = Image.new("RGB", (W, H), bg)
     draw = ImageDraw.Draw(poster)
     gutter = max(2, round(cfg.get("gutter", 5) * U))
 
@@ -413,7 +423,7 @@ def render(cfg, debug=False):
         if "box" not in ins:
             continue
         x0, y0, x1, y1 = [int(v * s_) for v, s_ in zip(ins["box"], (W, H, W, H))]
-        draw.rectangle([x0 - gutter, y0 - gutter, x1 + gutter - 1, y1 + gutter - 1], fill=PAPER)
+        draw.rectangle([x0 - gutter, y0 - gutter, x1 + gutter - 1, y1 + gutter - 1], fill=bg)
         src = load(ins["photo"]) if ins.get("photo") else placeholder(ins.get("label", "PHOTO"), 800, 450)
         if ins.get("crop"):           # zoom: [x0, y0, x1, y1] as fractions of the source photo
             cx0, cy0, cx1, cy1 = ins["crop"]
@@ -516,7 +526,7 @@ def render(cfg, debug=False):
     if cfg.get("grain", 6):
         n = np.random.default_rng(1).normal(0, cfg["grain"], (H, W, 1))
         arr = np.asarray(poster, np.float32)
-        paper = (arr > 250).all(axis=2, keepdims=True)
+        paper = (np.abs(arr - np.array(bg, np.float32)) < 3).all(axis=2, keepdims=True) | (arr > 250).all(axis=2, keepdims=True)
         arr = np.where(paper, arr, np.clip(arr + n, 0, 255))
         poster = Image.fromarray(arr.astype(np.uint8))
     return poster
