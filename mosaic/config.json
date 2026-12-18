@@ -159,16 +159,7 @@
       ]
     }
   ],
-  "cutouts": [
-    {
-      "label": "C7",
-      "photo": null,
-      "x": 0.92,
-      "y": 0.89,
-      "height": 0.14,
-      "tone": "gray"
-    }
-  ],
+  "cutouts": [],
   "frames": [
     {
       "label": "GROUP",
