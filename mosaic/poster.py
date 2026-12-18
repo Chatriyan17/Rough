@@ -55,7 +55,8 @@ TONES = {
 REMAP = {}            # e.g. {"gray": "steel", "blue": "royal", "pink": "navy"} (set per config)
 INK_NOW = [None]
 LIGHT_MIX = [0.80]
-CONTRAST = [1.15]    # how far highlights fade towards white (lower = bolder colour)
+CONTRAST = [1.15]
+NATURAL_SAT = [0.9]    # how far highlights fade towards white (lower = bolder colour)
 INK = (22, 16, 26)          # deepest shadow
 PAPER = (255, 255, 255)
 
@@ -69,6 +70,13 @@ def tone_image(img, tone, contrast=None):
     g = ImageOps.autocontrast(img.convert("L"), cutoff=1)
     a = np.asarray(g, dtype=np.float32) / 255.0
     a = np.clip((a - 0.5) * contrast + 0.5, 0, 1)
+    if tone == "natural":           # real colour, gently graded
+        from PIL import ImageEnhance
+        res = ImageEnhance.Color(img.convert("RGB")).enhance(NATURAL_SAT[0])
+        res = ImageEnhance.Contrast(res).enhance(1.06)
+        if alpha is not None:
+            res.putalpha(alpha)
+        return res
     if tone == "gray" or tone not in TONES:
         lo, hi = np.array(ink, np.float32), np.array((250, 250, 250), np.float32)
         out = lo + (hi - lo) * a[..., None]
@@ -292,6 +300,7 @@ def render(cfg, debug=False):
     INK_NOW[0] = tuple(cfg["ink"]) if cfg.get("ink") else None
     LIGHT_MIX[0] = cfg.get("highlight", 0.80)
     CONTRAST[0] = cfg.get("contrast", 1.15)
+    NATURAL_SAT[0] = cfg.get("natural_saturation", 0.9)
     bg = tuple(cfg.get("background", PAPER))
     poster = Image.new("RGB", (W, H), bg)
     draw = ImageDraw.Draw(poster)
@@ -325,12 +334,14 @@ def render(cfg, debug=False):
     tiles = split_tiles((0, 0, bw, bh), rng, int(cfg.get("min_tile", 45) * U), int(cfg.get("max_tile", 230) * U),
                         face=(fx0, fy0, fx1, fy1), mask=mask_np)
 
-    kept = []
+    kept, edge_tiles = [], []
     for (x, y, w, h) in tiles:
         cov = mask_np[y:y + h, x:x + w].mean() if w > 0 and h > 0 else 0
-        if cov >= cfg.get("tile_coverage", 0.5):
-            on_face = not (x + w < fx0 or x > fx1 or y + h < fy0 or y > fy1)
+        on_face = not (x + w < fx0 or x > fx1 or y + h < fy0 or y > fy1)
+        if cov >= 0.5:
             kept.append({"rect": (x, y, w, h), "face": on_face})
+        elif cov >= cfg.get("tile_coverage", 0.5):     # edge tiles, only used when clipping to the outline
+            edge_tiles.append({"rect": (x, y, w, h), "face": on_face, "edge": True})
 
     # tones for hero tiles
     weights = cfg.get("tone_weights", {"gray": 0.55, "blue": 0.28, "pink": 0.17})
@@ -391,6 +402,13 @@ def render(cfg, debug=False):
                               "tone": ph.get("tone", tone), "label": f"F{k + 1}",
                               "auto": "tone" not in ph}
         print(f"auto-fill: {len(free)} free tiles, {min(len(free), len(pool))} filled")
+
+    # edge tiles join after every random choice above, so photo slots never move
+    if edge_tiles:
+        erng = random.Random(9)
+        for t in edge_tiles:
+            t["tone"] = erng.choices(names, probs)[0] if not t["face"] else erng.choice(face_tones)
+        kept += edge_tiles
 
     # balance visible colour area to the target weights (e.g. 60 / 30 / 10)
     if classic and cfg.get("tone_balance", True):
@@ -544,6 +562,18 @@ def render(cfg, debug=False):
                 lbl = t_["insert"].get("label", "IN") if "insert" in t_ else str(t_["id"])
                 draw.text((bx0 + x + 6, by0 + y + 4), lbl, fill=(255, 230, 0), font=dfont,
                           stroke_width=2, stroke_fill=(0, 0, 0))
+
+    # double-exposure look: trim the whole mosaic to the hero's real outline (smooth, full body shape)
+    if cfg.get("clip_to_silhouette"):
+        full = Image.new("L", (W, H), 0)
+        k = int(cfg.get("close_gaps", 40) * U) | 1       # fill holes like the gap between arm and body
+        solid = mask.filter(ImageFilter.MaxFilter(k)).filter(ImageFilter.MinFilter(k)) if k > 1 else mask
+        soft = solid.filter(ImageFilter.GaussianBlur(cfg.get("edge_softness", 1.5) * U))
+        full.paste(soft, (int(bx0), int(by0)))
+        fd = ImageDraw.Draw(full)
+        for f_ in cfg.get("frames", []):                  # framed photos stay whole
+            b = f_["box"]; fd.rectangle([b[0] * W, b[1] * H, b[2] * W, b[3] * H], fill=255)
+        poster = Image.composite(poster, Image.new("RGB", (W, H), bg), full)
 
     # light print grain
     if cfg.get("grain", 6):

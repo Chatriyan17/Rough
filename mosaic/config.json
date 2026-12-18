@@ -525,7 +525,30 @@
       "paper_texture": 5,
       "grain": 11,
       "speckle": 0.035
+    },
+    "natural": {
+      "tone_remap": {
+        "gray": "natural",
+        "blue": "gray",
+        "pink": "teal"
+      },
+      "ink": [
+        20,
+        20,
+        22
+      ],
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "highlight": 0.55,
+      "contrast": 1.1,
+      "natural_saturation": 0.9,
+      "clip_to_silhouette": true,
+      "tile_coverage": 0.03,
+      "grain": 4
     }
   },
-  "palette": "riso"
+  "palette": "natural"
 }
