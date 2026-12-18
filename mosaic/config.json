@@ -198,6 +198,147 @@
   "credits": "",
   "badge": false,
   "grain": 6,
-  "fill_photos": "photos/fill",
+  "fill_photos": [
+    {
+      "photo": "photos/fill/p36.jpg",
+      "focus": [
+        0.45,
+        0.32
+      ]
+    },
+    {
+      "photo": "photos/fill/p17.jpg",
+      "focus": [
+        0.5,
+        0.55
+      ]
+    },
+    {
+      "photo": "photos/fill/p20.jpg",
+      "focus": [
+        0.5,
+        0.45
+      ]
+    },
+    {
+      "photo": "photos/fill/p18.jpg",
+      "focus": [
+        0.45,
+        0.38
+      ]
+    },
+    {
+      "photo": "photos/fill/p31.jpg",
+      "focus": [
+        0.5,
+        0.46
+      ]
+    },
+    {
+      "photo": "photos/fill/p27.jpg",
+      "focus": [
+        0.55,
+        0.38
+      ]
+    },
+    {
+      "photo": "photos/fill/p21.jpg",
+      "focus": [
+        0.5,
+        0.62
+      ]
+    },
+    {
+      "photo": "photos/fill/p30.jpg",
+      "focus": [
+        0.5,
+        0.38
+      ]
+    },
+    {
+      "photo": "photos/fill/p22.jpg",
+      "focus": [
+        0.68,
+        0.4
+      ]
+    },
+    {
+      "photo": "photos/fill/p24.jpg",
+      "focus": [
+        0.6,
+        0.45
+      ]
+    },
+    {
+      "photo": "photos/fill/p19.jpg",
+      "focus": [
+        0.5,
+        0.42
+      ]
+    },
+    {
+      "photo": "photos/fill/p28.jpg",
+      "focus": [
+        0.53,
+        0.3
+      ]
+    },
+    {
+      "photo": "photos/fill/p25.jpg",
+      "focus": [
+        0.45,
+        0.4
+      ]
+    },
+    {
+      "photo": "photos/fill/p33.jpg",
+      "focus": [
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "photo": "photos/fill/p26.jpg",
+      "focus": [
+        0.45,
+        0.5
+      ]
+    },
+    {
+      "photo": "photos/fill/p29.jpg",
+      "focus": [
+        0.62,
+        0.55
+      ]
+    },
+    {
+      "photo": "photos/fill/p32.jpg",
+      "focus": [
+        0.47,
+        0.6
+      ]
+    },
+    {
+      "photo": "photos/fill/p23.jpg",
+      "focus": [
+        0.5,
+        0.55
+      ]
+    },
+    {
+      "photo": "photos/fill/p35.jpg",
+      "focus": [
+        0.48,
+        0.55
+      ]
+    },
+    {
+      "photo": "photos/fill/p34.jpg",
+      "focus": [
+        0.42,
+        0.65
+      ]
+    }
+  ],
   "fill_repeat": false
 }
