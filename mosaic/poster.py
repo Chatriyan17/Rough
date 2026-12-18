@@ -308,7 +308,8 @@ def render(cfg, debug=False):
     rng.shuffle(candidates)
     candidates.sort(key=lambda t: -(t["rect"][2] * t["rect"][3]) * rng.uniform(0.4, 1.0))
     for slot, ins in zip(candidates, inserts):
-        slot["insert"] = ins
+        if "box" not in ins:          # boxed photos are placed freely (see below)
+            slot["insert"] = ins
 
     for i, t in enumerate(kept):
         x, y, w, h = t["rect"]
@@ -324,6 +325,16 @@ def render(cfg, debug=False):
             tile = tone_image(hero_rgb.crop((x, y, x + iw, y + ih)), t["tone"])
         poster.paste(tile, (int(bx0 + x + gutter / 2), int(by0 + y + gutter / 2)))
         t["id"] = i
+
+    # ---- tile photos with their own box (e.g. a wide photo spanning several tiles)
+    for ins in inserts:
+        if "box" not in ins:
+            continue
+        x0, y0, x1, y1 = [int(v * s_) for v, s_ in zip(ins["box"], (W, H, W, H))]
+        draw.rectangle([x0 - gutter, y0 - gutter, x1 + gutter - 1, y1 + gutter - 1], fill=PAPER)
+        src = load(ins["photo"]) if ins.get("photo") else placeholder(ins.get("label", "PHOTO"), 800, 450)
+        tile = tone_image(cover(src, x1 - x0, y1 - y0, tuple(ins.get("focus", [0.5, 0.5]))), ins.get("tone", "gray"))
+        poster.paste(tile, (x0, y0))
 
     # ---- cut-out figures -------------------------------------------------------
     for c in cfg.get("cutouts", []):
