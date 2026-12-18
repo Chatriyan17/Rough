@@ -307,10 +307,15 @@ def render(cfg, debug=False):
         ax, ay, aw, ah = a; bx_, by_, bw_, bh_ = b
         return not (ax + aw + pad < bx_ or bx_ + bw_ + pad < ax or ay + ah + pad < by_ or by_ + bh_ + pad < ay)
     old_names = ["gray", "blue", "pink"]           # keep the main rng sequence stable so photo slots never move
+    classic = cfg.get("tone_mode", "classic") == "classic"
     for t in kept:
-        rng.choice(face_tones) if t["face"] else rng.choices(old_names, [0.55, 0.28, 0.17])
+        tn = rng.choice(face_tones) if t["face"] else rng.choices(old_names, [0.55, 0.28, 0.17])[0]
+        if classic:   # 3-colour look: reuse the original draw, remapped to the configured weights
+            t["tone"] = tn
     trng = random.Random(cfg.get("tone_seed", 11))
     for t in kept:
+        if classic:
+            continue
         if t["face"]:
             t["tone"] = trng.choice(face_tones)
             continue
@@ -350,8 +355,43 @@ def render(cfg, debug=False):
         for k, (slot, ph) in enumerate(zip(free, pool)):
             tone = tone_cycle[k % len(tone_cycle)] if tone_cycle else slot["tone"]
             slot["insert"] = {"photo": ph["photo"], "focus": ph.get("focus", [0.5, 0.35]),
-                              "tone": ph.get("tone", tone), "label": f"F{k + 1}"}
+                              "tone": ph.get("tone", tone), "label": f"F{k + 1}",
+                              "auto": "tone" not in ph}
         print(f"auto-fill: {len(free)} free tiles, {min(len(free), len(pool))} filled")
+
+    # balance visible colour area to the target weights (e.g. 60 / 30 / 10)
+    if classic and cfg.get("tone_balance", True):
+        target = cfg.get("tone_weights", {"gray": 0.6, "blue": 0.3, "pink": 0.1})
+        vis = [t for t in kept if not t.get("covered")]
+        def tone_of(t):
+            return t["insert"].get("tone", "gray") if "insert" in t else t["tone"]
+        area = {k: 0.0 for k in target}
+        for t in vis:
+            area[tone_of(t)] = area.get(tone_of(t), 0) + t["rect"][2] * t["rect"][3]
+        for ins in inserts:
+            if "box" in ins:
+                b = ins["box"]; area[ins.get("tone", "gray")] += (b[2] - b[0]) * W * (b[3] - b[1]) * H
+        for f_ in cfg.get("frames", []):
+            b = f_["box"]; area[f_.get("tone", "gray")] += (b[2] - b[0]) * W * (b[3] - b[1]) * H
+        total = sum(area.values())
+        movable = [t for t in vis if not t["face"] and ("insert" not in t or t["insert"].get("auto"))]
+        trng = random.Random(5)
+        trng.shuffle(movable)
+        for t in movable:
+            cur = tone_of(t)
+            over = area[cur] / total - target.get(cur, 0)
+            if over <= 0.01:
+                continue
+            need = max(target, key=lambda k: target[k] - area[k] / total)
+            if target[need] - area[need] / total <= 0.01:
+                break
+            a_ = t["rect"][2] * t["rect"][3]
+            area[cur] -= a_; area[need] += a_
+            if "insert" in t:
+                t["insert"]["tone"] = need
+            else:
+                t["tone"] = need
+        print("colour split:", {k: f"{100 * v / total:.0f}%" for k, v in area.items()})
 
     for i, t in enumerate(kept):
         x, y, w, h = t["rect"]
