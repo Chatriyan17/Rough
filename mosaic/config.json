@@ -29,8 +29,12 @@
   "tile_photos": [
     {
       "label": "T1",
-      "photo": null,
-      "tone": "pink"
+      "photo": "photos/t1.jpg",
+      "tone": "pink",
+      "focus": [
+        0.55,
+        0.3
+      ]
     },
     {
       "label": "T2",
