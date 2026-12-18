@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+"""
+Mosaic poster generator.
+
+Builds a print poster in the "tiled silhouette" style:
+  * a big hero bust made of rectangular tiles separated by white gutters
+  * each tile is greyscale, pink duotone or blue duotone
+  * some tiles are swapped for other photos
+  * cut-out figures float around and over the silhouette
+  * a pixel-font title, credit block and small pixel icons at the bottom
+
+Usage:
+  python3 mosaic/poster.py mosaic/config.json            # render
+  python3 mosaic/poster.py mosaic/config.json --debug    # also number the slots
+"""
+import argparse
+import json
+import os
+import random
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# --------------------------------------------------------------------------- colours
+TONES = {
+    "pink": (214, 62, 150),
+    "blue": (82, 152, 198),
+}
+INK = (22, 16, 26)          # deepest shadow
+PAPER = (255, 255, 255)
+
+
+def tone_image(img, tone, contrast=1.15):
+    """Return an RGB(A) image recoloured as grey, pink or blue duotone."""
+    alpha = img.getchannel("A") if img.mode == "RGBA" else None
+    g = ImageOps.autocontrast(img.convert("L"), cutoff=1)
+    a = np.asarray(g, dtype=np.float32) / 255.0
+    a = np.clip((a - 0.5) * contrast + 0.5, 0, 1)
+    if tone == "gray" or tone not in TONES:
+        lo, hi = np.array(INK, np.float32), np.array((250, 250, 250), np.float32)
+        out = lo + (hi - lo) * a[..., None]
+    else:
+        c = np.array(TONES[tone], np.float32)
+        light = c + (np.array(PAPER, np.float32) - c) * 0.80
+        lo = np.array(INK, np.float32)
+        mid = 0.55
+        t1 = np.clip(a / mid, 0, 1)[..., None]
+        t2 = np.clip((a - mid) / (1 - mid), 0, 1)[..., None]
+        out = np.where(a[..., None] < mid, lo + (c - lo) * t1, c + (light - c) * t2)
+    res = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
+    if alpha is not None:
+        res.putalpha(alpha)
+    return res
+
+
+def cover(img, w, h, focus=(0.5, 0.5)):
+    """Scale + crop img to exactly w x h, keeping the focus point in view."""
+    iw, ih = img.size
+    s = max(w / iw, h / ih)
+    nw, nh = max(w, round(iw * s)), max(h, round(ih * s))
+    img = img.resize((nw, nh), Image.LANCZOS)
+    x = int(np.clip(focus[0] * nw - w / 2, 0, nw - w))
+    y = int(np.clip(focus[1] * nh - h / 2, 0, nh - h))
+    return img.crop((x, y, x + w, y + h))
+
+
+# --------------------------------------------------------------------------- images
+_REMBG = None
+
+
+def load(path, cutout=False):
+    path = path if os.path.isabs(path) else os.path.join(HERE, path)
+    img = Image.open(path)
+    img = ImageOps.exif_transpose(img)
+    if cutout:
+        img = img.convert("RGBA")
+        if img.getchannel("A").getextrema() == (255, 255):   # no transparency -> remove bg
+            global _REMBG
+            if _REMBG is None:
+                try:
+                    from rembg import remove
+                    _REMBG = remove
+                except ImportError:
+                    sys.exit(f"{path}: needs a transparent PNG (or `pip install rembg`)")
+            cache = path + ".cutout.png"
+            if os.path.exists(cache):
+                img = Image.open(cache).convert("RGBA")
+            else:
+                img = _REMBG(img)
+                img.save(cache)
+        bbox = img.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox()
+        if bbox:
+            img = img.crop(bbox)
+        return img
+    return img.convert("RGB")
+
+
+# --------------------------------------------------------------------------- silhouette
+# Default bust outline (normalised to the bust box) used when the hero has no alpha.
+BUST = [
+    (0.31, 0.00), (0.69, 0.00), (0.72, 0.06), (0.72, 0.30), (0.64, 0.36),
+    (0.66, 0.40), (0.86, 0.45), (0.96, 0.52), (1.00, 0.62), (1.00, 1.00),
+    (0.00, 1.00), (0.00, 0.62), (0.04, 0.52), (0.14, 0.45), (0.34, 0.40),
+    (0.36, 0.36), (0.28, 0.30), (0.28, 0.06),
+]
+
+
+def bust_mask(w, h, hero_rgba=None):
+    if hero_rgba is not None:
+        return hero_rgba.getchannel("A").resize((w, h)).point(lambda v: 255 if v > 100 else 0)
+    m = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(m).polygon([(x * w, y * h) for x, y in BUST], fill=255)
+    return m
+
+
+def split_tiles(rect, rng, min_side, max_side, depth=0):
+    x, y, w, h = rect
+    big = max(w, h)
+    stop = big < min_side * 2.2 or (big < max_side and rng.random() < 0.28 + depth * 0.05)
+    if stop:
+        return [rect]
+    vertical = w > h * rng.uniform(0.8, 1.25)
+    r = rng.uniform(0.32, 0.68)
+    if vertical:
+        cut = int(w * r)
+        parts = [(x, y, cut, h), (x + cut, y, w - cut, h)]
+    else:
+        cut = int(h * r)
+        parts = [(x, y, w, cut), (x, y + cut, w, h - cut)]
+    out = []
+    for p in parts:
+        out += split_tiles(p, rng, min_side, max_side, depth + 1)
+    return out
+
+
+# --------------------------------------------------------------------------- pixel font
+F = {
+ "A": ["01110","10001","10001","11111","10001","10001","10001"],
+ "B": ["11110","10001","10001","11110","10001","10001","11110"],
+ "C": ["01111","10000","10000","10000","10000","10000","01111"],
+ "D": ["11110","10001","10001","10001","10001","10001","11110"],
+ "E": ["11111","10000","10000","11110","10000","10000","11111"],
+ "F": ["11111","10000","10000","11110","10000","10000","10000"],
+ "G": ["01111","10000","10000","10111","10001","10001","01111"],
+ "H": ["10001","10001","10001","11111","10001","10001","10001"],
+ "I": ["11111","00100","00100","00100","00100","00100","11111"],
+ "J": ["00111","00010","00010","00010","00010","10010","01100"],
+ "K": ["10001","10010","10100","11000","10100","10010","10001"],
+ "L": ["10000","10000","10000","10000","10000","10000","11111"],
+ "M": ["10001","11011","10101","10101","10001","10001","10001"],
+ "N": ["10001","11001","10101","10011","10001","10001","10001"],
+ "O": ["01110","10001","10001","10001","10001","10001","01110"],
+ "P": ["11110","10001","10001","11110","10000","10000","10000"],
+ "Q": ["01110","10001","10001","10001","10101","10010","01101"],
+ "R": ["11110","10001","10001","11110","10100","10010","10001"],
+ "S": ["01111","10000","10000","01110","00001","00001","11110"],
+ "T": ["11111","00100","00100","00100","00100","00100","00100"],
+ "U": ["10001","10001","10001","10001","10001","10001","01110"],
+ "V": ["10001","10001","10001","10001","10001","01010","00100"],
+ "W": ["10001","10001","10001","10101","10101","10101","01010"],
+ "X": ["10001","10001","01010","00100","01010","10001","10001"],
+ "Y": ["10001","10001","01010","00100","00100","00100","00100"],
+ "Z": ["11111","00001","00010","00100","01000","10000","11111"],
+ "0": ["01110","10011","10101","10101","11001","10001","01110"],
+ "1": ["00100","01100","00100","00100","00100","00100","01110"],
+ "2": ["01110","10001","00001","00010","00100","01000","11111"],
+ "3": ["11110","00001","00001","01110","00001","00001","11110"],
+ "4": ["00010","00110","01010","10010","11111","00010","00010"],
+ "5": ["11111","10000","11110","00001","00001","10001","01110"],
+ "6": ["00110","01000","10000","11110","10001","10001","01110"],
+ "7": ["11111","00001","00010","00100","01000","01000","01000"],
+ "8": ["01110","10001","10001","01110","10001","10001","01110"],
+ "9": ["01110","10001","10001","01111","00001","00010","01100"],
+ ".": ["00000","00000","00000","00000","00000","01100","01100"],
+ ",": ["00000","00000","00000","00000","01100","00100","01000"],
+ "-": ["00000","00000","00000","01110","00000","00000","00000"],
+ "!": ["00100","00100","00100","00100","00100","00000","00100"],
+ "?": ["01110","10001","00001","00010","00100","00000","00100"],
+ "&": ["01100","10010","10100","01000","10101","10010","01101"],
+ "'": ["00100","00100","01000","00000","00000","00000","00000"],
+ ":": ["00000","01100","01100","00000","01100","01100","00000"],
+ " ": ["00000"] * 7,
+}
+
+
+def pixel_text(draw, xy, text, px, color, stripes=True, spacing=1):
+    """Draw blocky 5x7 text; px = size of one font pixel. Returns width drawn."""
+    x0, y0 = xy
+    x = x0
+    gap = max(1, round(px * 0.22)) if stripes else 0
+    for ch in text.upper():
+        glyph = F.get(ch, F["?"])
+        for r, row in enumerate(glyph):
+            for c, bit in enumerate(row):
+                if bit == "1":
+                    bx, by = x + c * px, y0 + r * px
+                    draw.rectangle([bx, by, bx + px - 1, by + px - 1 - gap], fill=color)
+        x += (5 + spacing) * px
+    return x - x0 - spacing * px
+
+
+def pixel_width(text, px, spacing=1):
+    return len(text) * (5 + spacing) * px - spacing * px
+
+
+def pixel_sprite(draw, xy, rows, px, palette):
+    x0, y0 = xy
+    for r, row in enumerate(rows):
+        for c, ch in enumerate(row):
+            if ch in palette:
+                draw.rectangle([x0 + c * px, y0 + r * px, x0 + (c + 1) * px - 1, y0 + (r + 1) * px - 1],
+                               fill=palette[ch])
+
+
+ONE_UP = [  # small pixel head icon
+    "..pppppp..",
+    ".pppppppp.",
+    "pppppppppp",
+    "pkkppppkkp",
+    "pkwkppkwkp",
+    "pkkkkkkkkp",
+    ".pp.pp.pp.",
+    "..pppppp..",
+]
+BADGE = [  # small pixel bomb / badge
+    "......pp....",
+    ".....p..p...",
+    "....pppp....",
+    "..pppppppp..",
+    ".pppppppppp.",
+    ".ppwppppwpp.",
+    ".ppwppppwpp.",
+    ".pppppppppp.",
+    ".pppwwwwppp.",
+    "..pppppppp..",
+    "...pppppp...",
+]
+
+
+# --------------------------------------------------------------------------- render
+def render(cfg, debug=False):
+    W, H = cfg.get("size", [2400, 3600])
+    rng = random.Random(cfg.get("seed", 7))
+    U = W / 1000.0                                    # layout unit
+    poster = Image.new("RGB", (W, H), PAPER)
+    draw = ImageDraw.Draw(poster)
+    gutter = max(2, round(cfg.get("gutter", 5) * U))
+
+    # ---- hero bust ---------------------------------------------------------
+    bx0, by0, bx1, by1 = [v * s for v, s in zip(cfg.get("bust_box", [0.12, 0.12, 0.88, 0.89]), (W, H, W, H))]
+    bw, bh = int(bx1 - bx0), int(by1 - by0)
+    hero_cfg = cfg["hero"]
+    hero_src = load(hero_cfg["photo"], cutout=hero_cfg.get("silhouette_from_photo", False)) \
+        if hero_cfg.get("photo") else None
+    if hero_src is None:
+        hero_src = placeholder("HERO", 1200, 1600)
+    focus = tuple(hero_cfg.get("focus", [0.5, 0.35]))
+    if hero_src.mode == "RGBA":
+        # keep the cut-out's own proportions, centred in the bust box
+        s = min(bw / hero_src.width, bh / hero_src.height) * hero_cfg.get("scale", 1.0)
+        hw, hh = int(hero_src.width * s), int(hero_src.height * s)
+        canvas = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+        canvas.paste(hero_src.resize((hw, hh), Image.LANCZOS), ((bw - hw) // 2, bh - hh))
+        hero_rgb = Image.new("RGB", (bw, bh), PAPER)
+        hero_rgb.paste(canvas, (0, 0), canvas)
+        mask = bust_mask(bw, bh, canvas)
+    else:
+        hero_rgb = cover(hero_src, bw, bh, focus)
+        mask = bust_mask(bw, bh)
+    mask_np = np.asarray(mask) > 0
+
+    tiles = split_tiles((0, 0, bw, bh), rng, int(cfg.get("min_tile", 45) * U), int(cfg.get("max_tile", 230) * U))
+    face = cfg["hero"].get("face_box", [0.30, 0.08, 0.72, 0.36])   # normalised in bust box
+    fx0, fy0, fx1, fy1 = face[0] * bw, face[1] * bh, face[2] * bw, face[3] * bh
+
+    kept = []
+    for (x, y, w, h) in tiles:
+        cov = mask_np[y:y + h, x:x + w].mean() if w > 0 and h > 0 else 0
+        if cov >= cfg.get("tile_coverage", 0.5):
+            on_face = not (x + w < fx0 or x > fx1 or y + h < fy0 or y > fy1)
+            kept.append({"rect": (x, y, w, h), "face": on_face})
+
+    # tones for hero tiles
+    weights = cfg.get("tone_weights", {"gray": 0.55, "blue": 0.28, "pink": 0.17})
+    names, probs = list(weights), list(weights.values())
+    for t in kept:
+        t["tone"] = rng.choices(names, probs)[0]
+
+    # swap some tiles for the supporting photos (largest non-face tiles, spread out)
+    inserts = cfg.get("tile_photos", [])
+    candidates = [t for t in kept if not t["face"] and min(t["rect"][2], t["rect"][3]) > 55 * U]
+    rng.shuffle(candidates)
+    candidates.sort(key=lambda t: -(t["rect"][2] * t["rect"][3]) * rng.uniform(0.4, 1.0))
+    for slot, ins in zip(candidates, inserts):
+        slot["insert"] = ins
+
+    for i, t in enumerate(kept):
+        x, y, w, h = t["rect"]
+        iw, ih = w - gutter, h - gutter
+        if iw <= 2 or ih <= 2:
+            continue
+        if "insert" in t:
+            ins = t["insert"]
+            src = load(ins["photo"]) if ins.get("photo") else placeholder(ins.get("label", "PHOTO"), 800, 800)
+            tile = cover(src, iw, ih, tuple(ins.get("focus", [0.5, 0.4])))
+            tile = tone_image(tile, ins.get("tone", rng.choice(["pink", "blue", "gray"])))
+        else:
+            tile = tone_image(hero_rgb.crop((x, y, x + iw, y + ih)), t["tone"])
+        poster.paste(tile, (int(bx0 + x + gutter / 2), int(by0 + y + gutter / 2)))
+        t["id"] = i
+
+    # ---- cut-out figures -------------------------------------------------------
+    for c in cfg.get("cutouts", []):
+        img = load(c["photo"], cutout=True) if c.get("photo") else placeholder_figure(c.get("label", "CUT"))
+        if c.get("flip"):
+            img = ImageOps.mirror(img)
+        hpx = int(c["height"] * H)
+        img = img.resize((max(1, int(img.width * hpx / img.height)), hpx), Image.LANCZOS)
+        if c.get("rotate"):
+            img = img.rotate(c["rotate"], expand=True, resample=Image.BICUBIC)
+        img = tone_image(img, c.get("tone", "gray"))
+        if c.get("outline", 0):
+            o = int(c["outline"] * U)
+            a = img.getchannel("A").filter(ImageFilter.MaxFilter(o * 2 + 1))
+            halo = Image.new("RGBA", img.size, PAPER + (0,))
+            halo.putalpha(a)
+            pos = (int(c["x"] * W - img.width / 2), int(c["y"] * H - img.height))
+            poster.paste(halo, pos, halo)
+        pos = (int(c["x"] * W - img.width / 2), int(c["y"] * H - img.height))
+        poster.paste(img, pos, img)
+
+    # ---- framed photos (rectangular inserts outside the bust, e.g. group shot) --
+    for p in cfg.get("frames", []):
+        x0, y0, x1, y1 = p["box"]
+        w, h = int((x1 - x0) * W), int((y1 - y0) * H)
+        src = load(p["photo"]) if p.get("photo") else placeholder(p.get("label", "FRAME"), 900, 500)
+        tile = tone_image(cover(src, w, h, tuple(p.get("focus", [0.5, 0.5]))), p.get("tone", "gray"))
+        poster.paste(tile, (int(x0 * W), int(y0 * H)))
+
+    # ---- stickers (pixel word bubbles like "KROWW") ------------------------------
+    for s in cfg.get("stickers", []):
+        px = max(2, int(s.get("px", 7) * U))
+        txt = s["text"]
+        layer = Image.new("RGBA", (pixel_width(txt, px) + 4 * px, 11 * px), (0, 0, 0, 0))
+        ld = ImageDraw.Draw(layer)
+        ld.rectangle([0, 0, layer.width, layer.height], fill=TONES.get(s.get("bg", "pink"), (214, 62, 150)) + (255,))
+        pixel_text(ld, (2 * px, 2 * px), txt, px, PAPER, stripes=False)
+        layer = layer.rotate(s.get("rotate", 12), expand=True, resample=Image.NEAREST)
+        poster.paste(layer, (int(s["x"] * W), int(s["y"] * H)), layer)
+
+    # ---- top icon -------------------------------------------------------------------
+    draw = ImageDraw.Draw(poster)
+    pink = TONES["pink"]
+    if cfg.get("top_icon", True):
+        px = int(5 * U)
+        label = cfg.get("top_icon_text", "1-UP")
+        total = 10 * px + 3 * px + pixel_width(label, px)
+        ix = int(W / 2 - total / 2)
+        iy = int(by0 - 70 * U)
+        pixel_sprite(draw, (ix, iy), ONE_UP, px, {"p": pink, "k": INK, "w": PAPER})
+        pixel_text(draw, (ix + 13 * px, iy + px // 2), label, px, pink, stripes=False)
+
+    # ---- title block ----------------------------------------------------------------
+    t = cfg.get("title", {})
+    line1, mid, line2 = t.get("line1", "YOUR TITLE"), t.get("middle", "vs."), t.get("line2", "GOES HERE")
+    px = int(t.get("px", 9) * U)
+    tx = int(t.get("x", 0.06) * W)
+    ty = int(t.get("y", 0.905) * H)
+    pixel_text(draw, (tx, ty), line1, px, pink)
+    ty2 = ty + 9 * px
+    mid_font = ImageFont.truetype(font_path(bold=True, italic=True), int(px * 4.5))
+    draw.text((tx + int(px * 1.5), ty2 + px), mid, fill=pink, font=mid_font)
+    pixel_text(draw, (tx + int(px * 9), ty2), line2, px, pink)
+    title_right = tx + max(pixel_width(line1, px), int(px * 9) + pixel_width(line2, px))
+
+    # credits block
+    credits = cfg.get("credits", "")
+    if credits:
+        cx0 = title_right + int(22 * U)
+        cx1 = int(W * 0.86)
+        cf = ImageFont.truetype(font_path(condensed=True), max(8, int(7.2 * U)))
+        wrap_text(draw, credits.upper(), (cx0, ty + int(2 * U)), cx1 - cx0, cf, (150, 150, 150), lh=1.25)
+
+    if cfg.get("badge", True):
+        bpx = int(6.5 * U)
+        pixel_sprite(draw, (int(W * 0.875), ty + int(4 * U)), BADGE, bpx, {"p": pink, "w": PAPER})
+
+    if debug:
+        dfont = ImageFont.truetype(font_path(bold=True), int(14 * U))
+        for t_ in kept:
+            if "id" in t_:
+                x, y, w, h = t_["rect"]
+                lbl = t_["insert"].get("label", "IN") if "insert" in t_ else str(t_["id"])
+                draw.text((bx0 + x + 6, by0 + y + 4), lbl, fill=(255, 230, 0), font=dfont,
+                          stroke_width=2, stroke_fill=(0, 0, 0))
+
+    # light print grain
+    if cfg.get("grain", 6):
+        n = np.random.default_rng(1).normal(0, cfg["grain"], (H, W, 1))
+        arr = np.asarray(poster, np.float32)
+        paper = (arr > 250).all(axis=2, keepdims=True)
+        arr = np.where(paper, arr, np.clip(arr + n, 0, 255))
+        poster = Image.fromarray(arr.astype(np.uint8))
+    return poster
+
+
+# --------------------------------------------------------------------------- helpers
+def font_path(bold=False, italic=False, condensed=False):
+    base = "/usr/share/fonts/truetype/liberation/LiberationSans-"
+    if bold and italic:
+        return base + "BoldItalic.ttf"
+    return base + ("Bold" if bold else "Italic" if italic else "Regular") + ".ttf"
+
+
+def wrap_text(draw, text, xy, width, font, fill, lh=1.2):
+    x, y = xy
+    line = ""
+    step = int(font.size * lh)
+    for word in text.split():
+        trial = (line + " " + word).strip()
+        if draw.textlength(trial, font=font) > width and line:
+            draw.text((x, y), line, font=font, fill=fill)
+            y += step
+            line = word
+        else:
+            line = trial
+    if line:
+        draw.text((x, y), line, font=font, fill=fill)
+
+
+def placeholder(label, w, h):
+    img = Image.new("RGB", (w, h))
+    arr = np.linspace(60, 200, h, dtype=np.uint8)[:, None].repeat(w, 1)
+    img = Image.fromarray(np.stack([arr] * 3, -1))
+    d = ImageDraw.Draw(img)
+    for i in range(-h, w, 60):
+        d.line([(i, 0), (i + h, h)], fill=(120, 120, 120), width=3)
+    f = ImageFont.truetype(font_path(bold=True), max(20, w // 8))
+    tw = d.textlength(label, font=f)
+    d.text(((w - tw) / 2, h / 2 - f.size / 2), label, fill=(255, 255, 255), font=f,
+           stroke_width=4, stroke_fill=(0, 0, 0))
+    return img
+
+
+def placeholder_figure(label):
+    w, h = 300, 800
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([90, 0, 210, 130], fill=(90, 90, 90, 255))
+    d.rounded_rectangle([50, 140, 250, 480], 50, fill=(120, 120, 120, 255))
+    d.rectangle([70, 470, 140, 800], fill=(70, 70, 70, 255))
+    d.rectangle([160, 470, 230, 800], fill=(70, 70, 70, 255))
+    f = ImageFont.truetype(font_path(bold=True), 44)
+    tw = d.textlength(label, font=f)
+    d.text(((w - tw) / 2, 280), label, font=f, fill=(255, 255, 255, 255), stroke_width=3,
+           stroke_fill=(0, 0, 0, 255))
+    return img
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("config")
+    ap.add_argument("--debug", action="store_true", help="label tile slots")
+    ap.add_argument("-o", "--out", default=None)
+    a = ap.parse_args()
+    with open(a.config) as fh:
+        cfg = json.load(fh)
+    img = render(cfg, debug=a.debug)
+    out = a.out or os.path.join(HERE, "out", "poster.png")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    img.save(out, dpi=(cfg.get("dpi", 150),) * 2)
+    prev = os.path.splitext(out)[0] + "_preview.jpg"
+    img.resize((img.width // 3, img.height // 3), Image.LANCZOS).save(prev, quality=88)
+    print("saved", out, "and", prev)
+
+
+if __name__ == "__main__":
+    main()

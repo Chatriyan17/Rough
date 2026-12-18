@@ -1,0 +1,4 @@
+mosaic/out/poster*.png
+mosaic/out/slot_map.png
+mosaic/photos/*.cutout.png
+__pycache__/
