@@ -46,18 +46,22 @@ TONES = {
     "rust": (150, 48, 18),
     "dustypink": (208, 98, 146),
     "charcoal": (30, 28, 32),
+    "flame": (234, 88, 36),
+    "pressblue": (58, 108, 178),
 }
 REMAP = {}            # e.g. {"gray": "steel", "blue": "royal", "pink": "navy"} (set per config)
 INK_NOW = [None]
-LIGHT_MIX = [0.80]    # how far highlights fade towards white (lower = bolder colour)
+LIGHT_MIX = [0.80]
+CONTRAST = [1.15]    # how far highlights fade towards white (lower = bolder colour)
 INK = (22, 16, 26)          # deepest shadow
 PAPER = (255, 255, 255)
 
 
-def tone_image(img, tone, contrast=1.15):
+def tone_image(img, tone, contrast=None):
     """Return an RGB(A) image recoloured as grey, pink or blue duotone."""
     alpha = img.getchannel("A") if img.mode == "RGBA" else None
     tone = REMAP.get(tone, tone)
+    contrast = contrast or CONTRAST[0]
     ink = INK_NOW[0] or INK
     g = ImageOps.autocontrast(img.convert("L"), cutoff=1)
     a = np.asarray(g, dtype=np.float32) / 255.0
@@ -284,6 +288,7 @@ def render(cfg, debug=False):
     REMAP.clear(); REMAP.update(cfg.get("tone_remap", {}))
     INK_NOW[0] = tuple(cfg["ink"]) if cfg.get("ink") else None
     LIGHT_MIX[0] = cfg.get("highlight", 0.80)
+    CONTRAST[0] = cfg.get("contrast", 1.15)
     bg = tuple(cfg.get("background", PAPER))
     poster = Image.new("RGB", (W, H), bg)
     draw = ImageDraw.Draw(poster)

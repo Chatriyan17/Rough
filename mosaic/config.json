@@ -483,7 +483,27 @@
         255
       ],
       "highlight": 0.55
+    },
+    "election": {
+      "tone_remap": {
+        "gray": "gray",
+        "blue": "flame",
+        "pink": "pressblue"
+      },
+      "ink": [
+        14,
+        14,
+        16
+      ],
+      "background": [
+        238,
+        234,
+        224
+      ],
+      "highlight": 0.42,
+      "contrast": 1.35,
+      "paper_texture": 4
     }
   },
-  "palette": "jazz"
+  "palette": "election"
 }
