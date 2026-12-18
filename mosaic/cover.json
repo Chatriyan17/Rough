@@ -1,0 +1,38 @@
+{
+  "size": [
+    2400,
+    3600
+  ],
+  "dpi": 400,
+  "background": [
+    243,
+    236,
+    220
+  ],
+  "ink": [
+    38,
+    32,
+    30
+  ],
+  "accent": "gold",
+  "mosaic_config": "config.json",
+  "mosaic_top": 410,
+  "mosaic_bottom": 1210,
+  "mosaic_max_width": 800,
+  "text": {
+    "label": "A Birthday Memoir",
+    "pre_title": "The Story of",
+    "name": "[Name]",
+    "name_size": 120,
+    "chapter": "Chapter [Age]",
+    "wish": "Happy Birthday",
+    "from": "With love, from your family"
+  },
+  "mosaic_overrides": {
+    "tone_remap": {
+      "gray": "natural",
+      "blue": "gray",
+      "pink": "gold"
+    }
+  }
+}
