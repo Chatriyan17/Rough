@@ -1,0 +1,81 @@
+{
+  "size": [
+    2480,
+    3508
+  ],
+  "dpi": 300,
+  "bg_top": [
+    30,
+    44,
+    62
+  ],
+  "bg_bottom": [
+    16,
+    24,
+    36
+  ],
+  "ink": [
+    246,
+    244,
+    240
+  ],
+  "accent_rgb": [
+    205,
+    32,
+    40
+  ],
+  "mosaic_config": "config.json",
+  "mosaic_overrides": {
+    "tone_remap": {
+      "gray": "natural",
+      "blue": "gray",
+      "pink": "crimson"
+    }
+  },
+  "mosaic_top": 330,
+  "mosaic_max_width": 900,
+  "anchor_bottom": true,
+  "bottom_fade": 260,
+  "layout": {
+    "top_y": 48,
+    "masthead_cap": 165,
+    "masthead_base": 300,
+    "subtitle_y": 345,
+    "mosaic_top": 375,
+    "bottom_band": 175,
+    "band_pad": 30,
+    "mosaic_max_width": 900
+  },
+  "text": {
+    "top_left": "Soori",
+    "top_right": "The 50th Birthday Edition",
+    "masthead": "SOORI",
+    "subtitle": "THE BIRTHDAY ISSUE",
+    "left_number": "50",
+    "left_title": [
+      "YEARS OF",
+      "LOVE &",
+      "LAUGHTER"
+    ],
+    "right_title": [
+      "WHERE EVERY",
+      "MEMORY",
+      "BECOMES",
+      "A STORY"
+    ],
+    "right_blurb": [
+      "Fifty years of family,",
+      "friendship, journeys and",
+      "the moments that made him."
+    ],
+    "barcode_caption": "CHAPTER 50  \u00b7  WITH LOVE, YOUR FAMILY",
+    "bottom_right": [
+      "HAPPY 50TH",
+      "BIRTHDAY"
+    ],
+    "left_blurb": [
+      "Temples, beaches, hills",
+      "and a home full of love"
+    ]
+  }
+}
