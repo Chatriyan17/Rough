@@ -139,11 +139,38 @@ def render_cover(cc):
     mos = mos.resize((int(mos.width * s), int(mos.height * s)), Image.LANCZOS)
     mmask = mmask.resize(mos.size, Image.LANCZOS)
     mx = cx - mos.width // 2
+    # where the empty spaces are: beside the head, above the shoulders
+    mm = np.asarray(mmask) > 128
+    widths = mm.sum(axis=1)
+    sh = int(np.argmax(widths > 0.62 * mos.width))                  # first "shoulder" row
+    cols = np.where(mm[: max(1, int(sh * 0.8))].any(axis=0))[0]
+    head_l, head_r = mx + cols.min(), mx + cols.max()
+    zone_top, zone_bottom = top, top + sh
+    inner_l, inner_r = int(80 * U), W - int(80 * U)
+    extras = cc.get("extras", "")
+    left_zone = (inner_l, zone_top, head_l - int(25 * U), zone_bottom)
+    right_zone = (head_r + int(25 * U), zone_top, inner_r, zone_bottom)
+    if extras == "watermark":
+        draw_watermark(cover, cc, left_zone, right_zone, U)
+
     shadow = Image.new("L", (W, H), 0)
     shadow.paste(mmask, (mx + int(4 * U), top + int(6 * U)))
     shadow = shadow.filter(ImageFilter.GaussianBlur(10 * U)).point(lambda v: int(v * 0.22))
     cover.paste(Image.new("RGB", (W, H), (90, 70, 50)), (0, 0), shadow)
     cover.paste(mos, (mx, top), mmask)
+    zmin = min(left_zone[2] - left_zone[0], right_zone[2] - right_zone[0])   # same size on both sides
+    if extras == "cameos":
+        for zone, item in zip((left_zone, right_zone), cc.get("cameos", [])):
+            draw_cameo(cover, zone, item, U, rng, accent, ink, zmin)
+    elif extras == "words":
+        groups = cc.get("words", [])
+        probe = ImageDraw.Draw(Image.new("L", (1, 1)))
+        size = 44 * U
+        while size > 20 and max(probe.textlength(t, font=font("PlayfairDisplay-Italic.ttf", size, 500))
+                                for g_ in groups for t in g_) > zmin * 0.9:
+            size *= 0.94
+        for zone, lines in zip((left_zone, right_zone), groups):
+            draw_words(cover, zone, lines, U, rng, accent, ink, size)
 
     # ---- chapter + wish
     y0 = bottom + g("bottom_gap", 28)
@@ -154,6 +181,72 @@ def render_cover(cc):
     draw_spaced(d, cx, y0 + g("wish_dy", 105), T["wish"].upper(), font("CormorantGaramond.ttf", 34 * U, 600), ink, int(10 * U))
     d.text((cx, y0 + g("from_dy", 160)), T["from"], font=font("CormorantGaramond-Italic.ttf", 36 * U, 500), fill=ink, anchor="ma")
     return cover
+
+
+def draw_watermark(cover, cc, left_zone, right_zone, U):
+    """Big pale-gold '50': the '5' fills the space left of the head, the '0' the space right of it."""
+    W, H = cover.size
+    txt = cc.get("watermark_text", "50")
+    halves = [txt[: len(txt) // 2], txt[len(txt) // 2:]]
+    m = Image.new("L", (W, H), 0)
+    md = ImageDraw.Draw(m)
+    zh = left_zone[3] - left_zone[1]
+    zw = min(left_zone[2] - left_zone[0], right_zone[2] - right_zone[0])
+    size = zh * 1.05
+    f = font("PlayfairDisplay.ttf", size, 900)
+    while max(md.textlength(hh, font=f) for hh in halves) > zw * 1.05 and size > 50:
+        size *= 0.95
+        f = font("PlayfairDisplay.ttf", size, 900)
+    for zone, part in zip((left_zone, right_zone), halves):
+        md.text(((zone[0] + zone[2]) // 2, (zone[1] + zone[3]) // 2), part, font=f, fill=255, anchor="mm")
+    m = m.point(lambda v: int(v * 0.22))
+    cover.paste(Image.new("RGB", (W, H), (190, 150, 75)), (0, 0), m)
+
+
+def draw_cameo(cover, zone, item, U, rng, accent, ink, zmin=None):
+    """Oval photo in a gold frame with a small italic caption."""
+    x0, y0, x1, y1 = zone
+    zw, zh = x1 - x0, y1 - y0
+    ow = int(min((zmin or zw) * 0.80, zh * 0.62))
+    oh = int(ow * 1.28)
+    cx = (x0 + x1) // 2
+    top = y0 + int((zh - oh - 60 * U) / 2)
+    ph = poster.load(item["photo"])
+    ph = poster.cover(ph, ow, oh, tuple(item.get("focus", [0.5, 0.4])))
+    ph = poster.tone_image(ph, item.get("tone", "gray"))
+    m = Image.new("L", (ow, oh), 0)
+    ImageDraw.Draw(m).ellipse([0, 0, ow - 1, oh - 1], fill=255)
+    cover.paste(ph, (cx - ow // 2, top), m.filter(ImageFilter.GaussianBlur(1)))
+    W, H = cover.size
+    gm = Image.new("L", (W, H), 0)
+    gd = ImageDraw.Draw(gm)
+    pad = int(9 * U)
+    gd.ellipse([cx - ow // 2 - pad, top - pad, cx + ow // 2 + pad, top + oh + pad], outline=255, width=max(2, int(3 * U)))
+    gd.ellipse([cx - ow // 2 - pad * 2, top - pad * 2, cx + ow // 2 + pad * 2, top + oh + pad * 2], outline=255,
+               width=max(1, int(1.2 * U)))
+    gd.text((cx, top + oh + pad * 2 + int(12 * U)), item.get("caption", ""),
+            font=font("PlayfairDisplay-Italic.ttf", 34 * U, 500), fill=255, anchor="ma")
+    stamp(cover, gm, accent, rng)
+
+
+def draw_words(cover, zone, lines, U, rng, accent, ink, size=None):
+    """Short stacked phrases in gold italic, centred in the zone."""
+    x0, y0, x1, y1 = zone
+    W, H = cover.size
+    gm = Image.new("L", (W, H), 0)
+    gd = ImageDraw.Draw(gm)
+    cx = (x0 + x1) // 2
+    f = font("PlayfairDisplay-Italic.ttf", size or 44 * U, 500)
+    lh = int(f.size * 1.35)
+    y = (y0 + y1) // 2 - (lh * len(lines) + int(30 * U)) // 2
+    for i, t in enumerate(lines):
+        gd.text((cx, y), t, font=f, fill=255, anchor="ma")
+        y += lh
+        if i < len(lines) - 1:
+            r = int(4 * U)
+            gd.polygon([(cx, y - r * 2), (cx + r, y - r), (cx, y), (cx - r, y - r)], fill=255)
+            y += int(10 * U)
+    stamp(cover, gm, accent, rng)
 
 
 def ornament(md, cx, y, half, U):

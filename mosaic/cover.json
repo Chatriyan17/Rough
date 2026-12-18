@@ -44,5 +44,38 @@
     "chapter_dy": 8,
     "wish_dy": 82,
     "from_dy": 122
-  }
+  },
+  "extras": "",
+  "cameos": [
+    {
+      "photo": "photos/fill/p18.jpg",
+      "focus": [
+        0.45,
+        0.32
+      ],
+      "caption": "Then",
+      "tone": "natural"
+    },
+    {
+      "photo": "photos/fill/p20.jpg",
+      "focus": [
+        0.5,
+        0.42
+      ],
+      "caption": "Now",
+      "tone": "natural"
+    }
+  ],
+  "words": [
+    [
+      "Fifty Years",
+      "of Laughter",
+      "& Love"
+    ],
+    [
+      "Countless",
+      "Journeys",
+      "& Memories"
+    ]
+  ]
 }
