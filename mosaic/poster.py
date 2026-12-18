@@ -37,6 +37,8 @@ TONES = {
     "steel": (112, 132, 158),
     "mustard": (204, 166, 40),
     "red": (194, 40, 36),
+    "cobalt": (36, 70, 196),
+    "crimson": (206, 26, 32),
 }
 REMAP = {}            # e.g. {"gray": "steel", "blue": "royal", "pink": "navy"} (set per config)
 INK_NOW = [None]
@@ -534,6 +536,10 @@ def render(cfg, debug=False):
         arr = np.asarray(poster, np.float32)
         paper = (np.abs(arr - np.array(bg, np.float32)) < 3).all(axis=2, keepdims=True) | (arr > 250).all(axis=2, keepdims=True)
         arr = np.where(paper, arr, np.clip(arr + n, 0, 255))
+        if cfg.get("paper_texture"):
+            pn = np.random.default_rng(2).normal(0, cfg["paper_texture"], (H // 4, W // 4)).astype(np.float32)
+            pn = np.asarray(Image.fromarray(pn).resize((W, H), Image.BICUBIC))[..., None]
+            arr = np.where(paper, np.clip(arr + pn, 0, 255), arr)
         poster = Image.fromarray(arr.astype(np.uint8))
     return poster
 

@@ -401,7 +401,26 @@
         255
       ],
       "highlight": 0.35
+    },
+    "marine": {
+      "tone_remap": {
+        "gray": "gray",
+        "blue": "cobalt",
+        "pink": "crimson"
+      },
+      "ink": [
+        16,
+        16,
+        18
+      ],
+      "background": [
+        236,
+        232,
+        222
+      ],
+      "highlight": 0.4,
+      "paper_texture": 4
     }
   },
-  "palette": "jurassic"
+  "palette": "marine"
 }
