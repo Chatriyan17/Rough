@@ -48,6 +48,9 @@ TONES = {
     "charcoal": (30, 28, 32),
     "flame": (234, 88, 36),
     "pressblue": (58, 108, 178),
+    "risosepia": (140, 126, 108),
+    "risoblue": (74, 158, 218),
+    "risocoral": (238, 108, 80),
 }
 REMAP = {}            # e.g. {"gray": "steel", "blue": "royal", "pink": "navy"} (set per config)
 INK_NOW = [None]
@@ -548,6 +551,9 @@ def render(cfg, debug=False):
         arr = np.asarray(poster, np.float32)
         paper = (np.abs(arr - np.array(bg, np.float32)) < 3).all(axis=2, keepdims=True) | (arr > 250).all(axis=2, keepdims=True)
         arr = np.where(paper, arr, np.clip(arr + n, 0, 255))
+        if cfg.get("speckle"):        # riso print: tiny ink drop-outs that show the paper through
+            sp = np.random.default_rng(3).random((H, W, 1))
+            arr = np.where(~paper & (sp > 1 - cfg["speckle"]), arr * 0.45 + np.array(bg, np.float32) * 0.55, arr)
         if cfg.get("paper_texture"):
             pn = np.random.default_rng(2).normal(0, cfg["paper_texture"], (H // 4, W // 4)).astype(np.float32)
             pn = np.asarray(Image.fromarray(pn).resize((W, H), Image.BICUBIC))[..., None]

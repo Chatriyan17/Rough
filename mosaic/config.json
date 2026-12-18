@@ -503,7 +503,29 @@
       "highlight": 0.42,
       "contrast": 1.35,
       "paper_texture": 4
+    },
+    "riso": {
+      "tone_remap": {
+        "gray": "risosepia",
+        "blue": "risoblue",
+        "pink": "risocoral"
+      },
+      "ink": [
+        46,
+        40,
+        38
+      ],
+      "background": [
+        234,
+        227,
+        212
+      ],
+      "highlight": 0.78,
+      "contrast": 1.05,
+      "paper_texture": 5,
+      "grain": 11,
+      "speckle": 0.035
     }
   },
-  "palette": "election"
+  "palette": "riso"
 }
